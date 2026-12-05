@@ -2,7 +2,7 @@
    صفحة تقييم المدرسين (teacher-review.html) – سرّية
    - من غير أي بيانات عن الطالب (لا اسم، لا مرحلة، لا صف).
    - المدرس من قائمة منسدلة: كل مدرس بصورته واسمه كبير (وبحث لو المدرسين كتير).
-   - نجوم + رأي (اختياري) + اسم ولي الأمر (الأساسي) – أو "قيّم من غير اسم" (الاسم مش بيتبعت خالص).
+   - نجوم + رأي (إجباري) + اسم ولي الأمر (الأساسي) – أو "قيّم من غير اسم" (الاسم مش بيتبعت خالص).
    - لينك لكل المدرسين: teacher-review.html  ·  لمدرس محدد: teacher-review.html?t=كود_المدرس
    - النسخة الحقيقية: Supabase (submit_parent_review بنوع teacher) – والتقييم بيستنى موافقة الإدارة.
    - النسخة التجريبية: بيتحفظ في المتصفح.
@@ -12,7 +12,7 @@
   const STAR_L = ['', 'ضعيف', 'مقبول', 'جيد', 'جيد جداً', 'ممتاز'];
   const ERR = {
     TEACHER: 'اختار المدرس من القائمة', STARS: 'اختار عدد النجوم', NAME: 'اكتب اسمك (حرفين على الأقل) – أو علّم على "قيّم من غير اسم"',
-    TEXT: 'الرأي طويل أوي (800 حرف بالكتير)', LIMIT: 'وصلنا منك تقييمات كتير النهارده – شكراً! جرّب تاني بكرة.', BUSY: 'فيه ضغط حالياً – جرّب تاني بعد شوية.',
+    TEXT: 'اكتب رأيك في المدرس (3 أحرف على الأقل)', LIMIT: 'وصلنا منك تقييمات كتير النهارده – شكراً! جرّب تاني بكرة.', BUSY: 'فيه ضغط حالياً – جرّب تاني بعد شوية.',
   };
   const QS = new URLSearchParams(location.search);
   const F = { teacher: QS.get('t') || '', fixed: !!QS.get('t'), teachers: [], stars: 0, named: true, busy: false };
@@ -83,7 +83,7 @@
     b.onmouseenter = () => paintStars(+b.dataset.v);
   });
   $('rv_stars').onmouseleave = () => paintStars(F.stars);
-  $('tr_body').oninput = () => { $('tr_count').textContent = $('tr_body').value.length; };
+  $('tr_body').oninput = () => { $('tr_count').textContent = $('tr_body').value.length; $('tr_body').classList.remove('bad-field'); };
 
   /* ---------- الاسم: باسمي (الأساسي) – أو "قيّم من غير اسم" ---------- */
   function setNamed(on) {
@@ -116,6 +116,7 @@
     const v = { teacher: F.teacher, stars: F.stars, body: $('tr_body').value.trim(), named: F.named, name: F.named ? $('tr_name').value.replace(/\s+/g, ' ').trim() : null, hp: $('tr_hp').value };
     if (!v.teacher) { showErr('TEACHER'); ddOpen(true); return; }
     if (!v.stars) { showErr('STARS'); starBtns[0].focus(); return; }
+    if (v.body.length < 3) { showErr('TEXT'); $('tr_body').classList.add('bad-field'); $('tr_body').focus(); return; }
     if (v.named && v.name.length < 2) { showErr('NAME'); $('tr_name').classList.add('bad-field'); $('tr_name').focus(); return; }
     F.busy = true; const btn = $('tr_send'); btn.disabled = true; btn.textContent = 'جاري الإرسال…';
     try {

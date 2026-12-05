@@ -3,7 +3,7 @@
 -- ---------------------------------------------------------------------
 -- • ولي الأمر بيكتب اسمه واسم ابنه وتقييمه أو سؤاله من غير ما يسجّل دخول.
 -- • تقييم مدرس (صفحة منفصلة teacher-review.html أو teacher-review.html?t=كود_المدرس):
---   سرّي – من غير أي بيانات عن الطالب، نجوم + رأي، وولي الأمر بيختار يظهر باسمه أو من غير اسم
+--   سرّي – من غير أي بيانات عن الطالب، نجوم + رأي (إجباري)، وولي الأمر بيختار يظهر باسمه أو من غير اسم
 --   (من غير اسم = الاسم مش بيتحفظ خالص). التقييم المنشور بيدخل في نجوم المدرس على الموقع.
 -- • أي رأي أو سؤال بيتحفظ "بانتظار المراجعة" ومش بيظهر لحد غير بعد موافقتك
 --   من لوحة الإدارة ← آراء وأسئلة أولياء الأمور (منشور / غير منشور / الرد / حذف).
@@ -46,7 +46,8 @@ alter table public.parent_reviews alter column body set default '';
 alter table public.parent_reviews drop constraint if exists parent_reviews_kind_check;
 alter table public.parent_reviews add constraint parent_reviews_kind_check check (kind in ('review', 'question', 'teacher'));
 alter table public.parent_reviews drop constraint if exists parent_reviews_body_check;
-alter table public.parent_reviews add constraint parent_reviews_body_check check (char_length(body) <= 800 and (kind = 'teacher' or char_length(body) >= 3));
+-- الرأي إجباري في كل الأنواع (تقييمات المدرسين القديمة اللي نجوم بس بتفضل زي ما هي – NOT VALID)
+alter table public.parent_reviews add constraint parent_reviews_body_check check (char_length(body) between 3 and 800) not valid;
 alter table public.parent_reviews drop constraint if exists parent_reviews_teacher_check;
 alter table public.parent_reviews add constraint parent_reviews_teacher_check check ((kind = 'teacher') = (teacher_id is not null) and (teacher_id is null or teacher_id ~ '^[A-Za-z0-9_-]{1,64}$'));
 -- تقييمات المدرسين القديمة (قبل التحديث ده): نشيل منها بيانات الطالب عشان تبقى سرّية زي الجديدة
@@ -115,7 +116,7 @@ begin
   if st is not null and char_length(st) > 60 then return 'STUDENT'; end if;
   if k = 'teacher' and (p_teacher is null or not exists (select 1 from public.teachers t where t.id = p_teacher and t.active)) then return 'TEACHER'; end if;
   if k <> 'question' and (p_stars is null or p_stars < 1 or p_stars > 5) then return 'STARS'; end if;
-  if char_length(bd) > 800 or (k <> 'teacher' and char_length(bd) < 3) then return 'TEXT'; end if;
+  if char_length(bd) < 3 or char_length(bd) > 800 then return 'TEXT'; end if;
 
   begin hdr := current_setting('request.headers', true)::json; exception when others then hdr := null; end;
   ip := btrim(coalesce(nullif(hdr ->> 'cf-connecting-ip', ''), nullif(split_part(coalesce(hdr ->> 'x-forwarded-for', ''), ',', 1), ''), hdr ->> 'x-real-ip', ''));
