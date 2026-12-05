@@ -91,7 +91,7 @@ function publicTeachers() {
 /* ---------- الواجهة ---------- */
 const LP = { stage: 'pri', menu: false };
 function LP_go(id) { LP.menu = false; const el = document.getElementById('lp-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else render(); }
-function LP_auth(mode) { AUTH.mode = mode; AUTH.err = ''; APP.showAuth = true; render(); window.scrollTo(0, 0); }
+function LP_auth(mode) { if (location.hash === '#site') history.replaceState(null, '', location.pathname + location.search); AUTH.mode = mode; AUTH.err = ''; APP.showAuth = !currentUser(); render(); window.scrollTo(0, 0); }
 function avatarHTML(t, cls = '') { const p = safeImg(t.photo) || genderAvatar(t.name || t.nameEn, t.gender); return `<img class="av-img ${cls}" src="${esc(p)}" alt="${esc(tName(t))}" loading="lazy">`; }
 
 /* ---------- صور واقعية افتراضية لأقسام الواجهة (بدل الإيموجي) ----------
@@ -147,7 +147,7 @@ function landingHTML() {
     faq: () => (H.faq.items || []).length ? `<section class="lp-sec lp-alt" id="lp-faq"><div class="lp-in lp-narrow">${secHead(H.faq)}${H.faq.items.map((f, i) => `<details class="lp-faq" ${i === 0 ? 'open' : ''}><summary>${esc(tx(f.q))}</summary><p>${esc(tx(f.a))}</p></details>`).join('')}</div></section>` : '',
     cta: () => `<section class="lp-cta"><div class="lp-in"><h2>${rich(tx(H.cta.title))}</h2><p>${esc(tx(H.cta.text))}</p><button class="btn gold lp-big" onclick="LP_auth('register')">${esc(tx(H.cta.btn))}</button></div></section>`,
   };
-  return `<div class="lp">${hdr}${H.order.filter(on).map(k => S[k] ? S[k]() : '').join('')}</div>${footerHTML()}${waBtn()}`;
+  return `<div class="lp">${hdr}${H.order.filter(on).map(k => S[k] ? S[k]() : '').join('')}<div class="lp-bgfx" aria-hidden="true"></div></div>${footerHTML()}${waBtn()}`;
 }
 function secHead(o) { return `<div class="lp-head"><h2>${rich(tx(o.title))}</h2>${tx(o.sub) ? `<p>${esc(tx(o.sub))}</p>` : ''}</div>`; }
 function LP_slide(i) { const imgs = document.querySelectorAll('.lp-frame img'), dots = document.querySelectorAll('.lp-dots button'); if (!imgs.length) return; LP.slide = (i + imgs.length) % imgs.length; imgs.forEach((x, k) => x.classList.toggle('on', k === LP.slide)); dots.forEach((x, k) => x.classList.toggle('on', k === LP.slide)); }

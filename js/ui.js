@@ -1,5 +1,6 @@
 /* ================= UI shell, icons, auth, footer, public pages ================= */
 const IC = {
+  ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   focus: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -136,6 +137,7 @@ function headerHTML(u) {
       ${themeBtn()}<button class="iconbtn lang" onclick="setLang('${LANG === 'ar' ? 'en' : 'ar'}')" title="Language">${LANG === 'ar' ? 'EN' : 'ع'}</button>
       ${APP.portal === 'student' ? `<button class="iconbtn" onclick="S_inbox()" title="${L('الإيميلات والتنبيهات', 'Emails & alerts')}">${icon('bell')}${unread ? `<span class="dot">${unread}</span>` : ''}</button>
       <button class="iconbtn hide-xs" onclick="go('chat')" title="${L('الرسائل', 'Messages')}">${icon('chat')}</button>` : ''}
+      ${APP.portal === 'admin' ? siteVisitBtn() : ''}
       <div class="me" onclick="go('${APP.portal === 'admin' ? 'overview' : 'settings'}')"><span class="av" style="background:${safeColor(u.color)}">${esc(initials(name))}</span><div class="tx"><div class="nm">${esc(name)}</div><div class="rl">${esc(sub)}</div></div></div>
       <button class="btn sm ghost hdr-out" onclick="logout()" title="${L('تسجيل الخروج', 'Log out')}">${icon('logout')}<span class="hide-m">${L('خروج', 'Log out')}</span></button>
     </div></div></header>`;
@@ -143,7 +145,7 @@ function headerHTML(u) {
 function sideHTML(items, tag) {
   return `${APP.menuOpen ? '<div class="side-ov" onclick="APP.menuOpen=false;render()"></div>' : ''}<aside class="side ${APP.menuOpen ? 'open' : ''}">${tag ? `<div class="portal-tag">${tag}</div>` : ''}${items.map(it => it.grp ? `<div class="grp">${it.grp}</div>` :
     `<a class="it ${APP.view === it.v ? 'on' : ''}" onclick="go('${it.v}')">${icon(it.i)}<span>${it.t}</span>${it.b ? `<span class="bdg">${it.b}</span>` : ''}</a>`).join('')}
-    <div class="grp"></div><a class="it" onclick="toggleTheme()">${icon(isDark() ? 'sun' : 'moon')}<span>${isDark() ? L('الوضع النهاري', 'Light mode') : L('الوضع الليلي', 'Dark mode')}</span></a><a class="it" onclick="changePassword()">${icon('lock')}<span>${L('تغيير كلمة المرور', 'Change password')}</span></a><a class="it" onclick="logout()">${icon('logout')}<span>${L('تسجيل الخروج', 'Log out')}</span></a></aside>`;
+    <div class="grp"></div>${APP.portal === 'admin' ? `<a class="it" href="${SITE_URL}" target="_blank" rel="noopener">${icon('ext')}<span>${L('زيارة الموقع', 'Visit website')}</span></a>` : ''}<a class="it" onclick="toggleTheme()">${icon(isDark() ? 'sun' : 'moon')}<span>${isDark() ? L('الوضع النهاري', 'Light mode') : L('الوضع الليلي', 'Dark mode')}</span></a><a class="it" onclick="changePassword()">${icon('lock')}<span>${L('تغيير كلمة المرور', 'Change password')}</span></a><a class="it" onclick="logout()">${icon('logout')}<span>${L('تسجيل الخروج', 'Log out')}</span></a></aside>`;
 }
 /* ---------- change password (all portals) ---------- */
 function changePassword() {
@@ -176,6 +178,9 @@ function fileToDataURL(file, max = 160, type = 'image/png', q = 0.85) {
   });
 }
 const waNum = () => { let d = String(D.social.whatsapp || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '2' + d; return d; };
+// زرار "زيارة الموقع" في لوحة الإدارة – بيفتح الصفحة الرئيسية للزوار في تاب جديد (حتى لو انت مسجّل دخول)
+const SITE_URL = 'index.html#site';
+const siteVisitBtn = () => `<a class="btn sm site-visit" href="${SITE_URL}" target="_blank" rel="noopener" title="${L('افتح الموقع زي ما الزوار بيشوفوه', 'Open the site as visitors see it')}">${icon('ext')}<span class="hide-xs">${L('زيارة الموقع', 'Visit website')}</span></a>`;
 const waBtn = () => `<a class="wa" href="https://wa.me/${waNum()}" target="_blank" rel="noopener">${bicon('whatsapp', 22)}<span>${L('تواصل معنا', 'Chat with us')}</span></a>`;
 
 /* ---------- footer ---------- */
@@ -184,7 +189,7 @@ function footerHTML() {
   const soc = ['facebook', 'instagram', 'x', 'tiktok', 'youtube', 'linkedin'].filter(k => D.social[k]);
   const methods = D.methods.filter(m => m.on);
   const waLink = 'https://wa.me/' + waNum();
-  return `<footer style="background:var(--navy-deep);color:#C9D3EE;margin-top:40px;border-radius:40px 40px 0 0">
+  return `<footer style="position:relative;z-index:1;background:var(--navy-deep);color:#C9D3EE;margin-top:40px;border-radius:40px 40px 0 0">
     <div style="max-width:1150px;margin:0 auto;padding:40px 24px 18px;display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:30px" class="foot-grid">
       <div><h3 style="color:var(--gold-2);margin-bottom:14px">${L('روابط مهمة', 'Useful links')}</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px">${pages.map(p => `<a style="color:#E4E9F6;text-decoration:none;cursor:pointer;font-size:13.5px" onclick="openPage('${p.slug}')">• ${esc(p.title[LANG] || p.title.ar)}</a>`).join('') || `<span class="small">${L('لا توجد صفحات منشورة', 'No published pages')}</span>`}</div></div>
@@ -237,7 +242,7 @@ function authMissingMsg(list) { return L('من فضلك راجع الخانات 
 function authHTML() {
   const P = APP.portal;
   if (P === 'student' && !APP.showAuth && typeof landingHTML === 'function') return landingHTML();
-  const art = `<div class="art"><div><img src="${LOGO_FULL}" style="width:120px;border-radius:16px;background:#fff;padding:4px" alt="logo">
+  const art = `<div class="art"><div class="lp-bgfx" aria-hidden="true"></div><div><img src="${LOGO_FULL}" style="width:120px;border-radius:16px;background:#fff;padding:4px" alt="logo">
     <h1>${P === 'student' ? L('تعليم بلا حدود،<br><em>لكل المراحل والمواد</em>', 'Learning without limits,<br><em>every stage, every subject</em>') : P === 'teacher' ? L('بوابة <em>المدرس</em>', 'Teacher <em>portal</em>') : L('لوحة <em>الإدارة</em>', 'Admin <em>panel</em>')}</h1>
     <p>${P === 'student' ? L('حصص مباشرة مع أفضل المدرسين من KG حتى الثانوية، ومتابعة كاملة لولي الأمر: الحضور، الواجبات، التقييم والشهادات.', 'Live sessions with top teachers from KG to secondary, and full parent follow-up: attendance, homework, evaluation and certificates.') : P === 'teacher' ? L('نظّم مواعيدك، سجّل الحضور، صحّح الواجبات وقيّم طلابك من مكان واحد.', 'Manage your times, attendance, homework and evaluations in one place.') : L('تحكم كامل في الصلاحيات، المدرسين، الطلاب، المدفوعات وصافي الربح.', 'Full control over permissions, teachers, students, payments and net profit.')}</p>
     <div class="art-img">${D.social && safeImg(D.social.authImage) ? `<img src="${esc(safeImg(D.social.authImage))}" alt="">` : AUTH_ART}</div>

@@ -703,3 +703,21 @@ tr.price-off td{background:var(--warn-soft)}
 .crop-box.round{max-width:340px;border-radius:50%}
 .crop-box.drag{cursor:grabbing}
 .crop-box img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;transform-origin:0 0}
+
+/* ===== خلفية متحركة بشعار الأكاديمية (الواجهة + صفحة الدخول) ===== */
+.lp-in{position:relative;z-index:1}
+.lp-bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.lp-bgfx::before{content:"";position:absolute;inset:-320px;background:url(../assets/emblem-pattern.webp) 0 0/320px 320px repeat;opacity:.05;animation:lpDrift 60s linear infinite;will-change:transform}
+.lp-bgfx::after{content:"";position:absolute;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(circle,rgba(212,161,42,.07),transparent 60%);top:-20vmax;inset-inline-start:-20vmax;animation:lpGlow 26s ease-in-out infinite alternate}
+@keyframes lpDrift{to{transform:translate3d(320px,320px,0)}}
+@keyframes lpGlow{to{transform:translate3d(60vw,70vh,0)}}
+html[data-theme=dark] .lp-bgfx::before{opacity:.07}
+.auth .art>*{position:relative;z-index:1}
+.auth .art>.lp-bgfx{position:absolute;inset:0;z-index:0}
+.auth .art>.lp-bgfx::before{opacity:.11}
+@media (prefers-reduced-motion:reduce){.lp-bgfx::before,.lp-bgfx::after{animation:none}}
+/* زرار زيارة الموقع في هيدر الإدارة */
+.site-visit{border:1px solid var(--gold);color:var(--heading);background:var(--gold-soft);border-radius:30px;gap:6px;text-decoration:none}
+.site-visit:hover{background:var(--gold);color:#06173F}
+html[data-theme=dark] .site-visit{color:var(--gold-2);background:rgba(212,161,42,.1)}
+html[data-theme=dark] .site-visit:hover{color:#06173F;background:var(--gold)}
