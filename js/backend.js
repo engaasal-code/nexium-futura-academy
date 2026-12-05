@@ -193,7 +193,7 @@ async function afterSignIn() {
   if (prof.role !== 'student' && prof.role !== 'teacher') APP.adminRole = prof.role;
   LIVE.ready = true;
   const want = portalForRole(prof.role);
-  if (APP.portal !== want && !APP.publicPage) { APP.portal = want; location.hash = want === 'student' ? '' : want; }
+  if (APP.portal !== want && !APP.publicPage && location.hash !== '#site') { APP.portal = want; location.hash = want === 'student' ? '' : want; }
   APP.view = want === 'admin' ? 'overview' : (prof.role === 'student' && LIVE.manyKids ? 'family' : 'home');
   render(); liveRealtime();
   const me = currentUser();

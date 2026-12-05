@@ -143,9 +143,9 @@ function headerHTML(u) {
     </div></div></header>`;
 }
 function sideHTML(items, tag) {
-  return `${APP.menuOpen ? '<div class="side-ov" onclick="APP.menuOpen=false;render()"></div>' : ''}<aside class="side ${APP.menuOpen ? 'open' : ''}">${tag ? `<div class="portal-tag">${tag}</div>` : ''}${items.map(it => it.grp ? `<div class="grp">${it.grp}</div>` :
+  return `${APP.menuOpen ? '<div class="side-ov" onclick="APP.menuOpen=false;render()"></div>' : ''}<aside class="side ${APP.menuOpen ? 'open' : ''}">${tag ? `<div class="portal-tag">${tag}</div>` : ''}${APP.portal === 'admin' ? sideLinksHTML() : ''}${items.map(it => it.grp ? `<div class="grp">${it.grp}</div>` :
     `<a class="it ${APP.view === it.v ? 'on' : ''}" onclick="go('${it.v}')">${icon(it.i)}<span>${it.t}</span>${it.b ? `<span class="bdg">${it.b}</span>` : ''}</a>`).join('')}
-    <div class="grp"></div>${APP.portal === 'admin' ? `<a class="it" href="${SITE_URL}" target="_blank" rel="noopener">${icon('ext')}<span>${L('زيارة الموقع', 'Visit website')}</span></a>` : ''}<a class="it" onclick="toggleTheme()">${icon(isDark() ? 'sun' : 'moon')}<span>${isDark() ? L('الوضع النهاري', 'Light mode') : L('الوضع الليلي', 'Dark mode')}</span></a><a class="it" onclick="changePassword()">${icon('lock')}<span>${L('تغيير كلمة المرور', 'Change password')}</span></a><a class="it" onclick="logout()">${icon('logout')}<span>${L('تسجيل الخروج', 'Log out')}</span></a></aside>`;
+    <div class="grp"></div><a class="it" onclick="toggleTheme()">${icon(isDark() ? 'sun' : 'moon')}<span>${isDark() ? L('الوضع النهاري', 'Light mode') : L('الوضع الليلي', 'Dark mode')}</span></a><a class="it" onclick="changePassword()">${icon('lock')}<span>${L('تغيير كلمة المرور', 'Change password')}</span></a><a class="it" onclick="logout()">${icon('logout')}<span>${L('تسجيل الخروج', 'Log out')}</span></a></aside>`;
 }
 /* ---------- change password (all portals) ---------- */
 function changePassword() {
@@ -180,7 +180,17 @@ function fileToDataURL(file, max = 160, type = 'image/png', q = 0.85) {
 const waNum = () => { let d = String(D.social.whatsapp || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '2' + d; return d; };
 // زرار "زيارة الموقع" في لوحة الإدارة – بيفتح الصفحة الرئيسية للزوار في تاب جديد (حتى لو انت مسجّل دخول)
 const SITE_URL = 'index.html#site';
-const siteVisitBtn = () => `<a class="btn sm site-visit" href="${SITE_URL}" target="_blank" rel="noopener" title="${L('افتح الموقع زي ما الزوار بيشوفوه', 'Open the site as visitors see it')}">${icon('ext')}<span class="hide-xs">${L('زيارة الموقع', 'Visit website')}</span></a>`;
+const PUB_LINKS = { site: ['زيارة الموقع', 'Visit website', 'ext', '#site'], teacher: ['بوابة المدرس', 'Teacher portal', 'cap', '#teacher'] };
+const pubLink = k => location.origin + location.pathname.replace(/index\.html$/, '') + PUB_LINKS[k][3];
+// روابط سريعة في القائمة اليمين بلوحة الإدارة: تفتح اللينك + زرار مشاركة (واتساب/نسخ)
+const sideLinksHTML = () => `<div class="side-links">${Object.keys(PUB_LINKS).map(k => { const [ar, en, ic] = PUB_LINKS[k]; return `<div class="sl-row"><a class="sl-a" href="${esc(pubLink(k))}" target="_blank" rel="noopener">${icon(ic)}<span>${L(ar, en)}</span><span class="sl-go">${icon('ext')}</span></a><button class="sl-share" onclick="shareLink('${k}')" title="${L('مشاركة اللينك', 'Share link')}" aria-label="${L('مشاركة', 'Share')}">${icon('share')}</button></div>`; }).join('')}</div>`;
+async function shareLink(k) {
+  const url = pubLink(k), title = 'NEXIUM FUTURA ACADEMY – ' + L(PUB_LINKS[k][0], PUB_LINKS[k][1]);
+  if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast(L('تم نسخ اللينك – ابعته لأي حد', 'Link copied – send it to anyone'), 'ok'); }
+  catch (e) { modal(L('مشاركة اللينك', 'Share link'), `<input class="input" dir="ltr" value="${esc(url)}" onclick="this.select()" readonly>`, ''); }
+}
+const siteVisitBtn = () => `<a class="btn sm site-visit" href="${esc(pubLink('site'))}" target="_blank" rel="noopener" title="${L('افتح الموقع زي ما الزوار بيشوفوه', 'Open the site as visitors see it')}">${icon('ext')}<span class="hide-xs">${L('زيارة الموقع', 'Visit website')}</span></a>`;
 const waBtn = () => `<a class="wa" href="https://wa.me/${waNum()}" target="_blank" rel="noopener">${bicon('whatsapp', 22)}<span>${L('تواصل معنا', 'Chat with us')}</span></a>`;
 
 /* ---------- footer ---------- */
