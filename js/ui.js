@@ -316,7 +316,9 @@ function A_login() {
 function A_demoLogin(id) {
   APP.sessions[APP.portal] = id; AUTH.err = '';
   if (APP.portal === 'admin') APP.adminRole = D.staff.find(a => a.id === id).role;
-  saveSession(); APP.view = APP.portal === 'admin' ? 'overview' : 'home'; render();
+  saveSession(); APP.view = APP.portal === 'admin' ? 'overview' : 'home';
+  if (APP.portal === 'student' && typeof feedLogin === 'function') { try { sessionStorage.removeItem('nexium_feed_login'); } catch (e) {} feedLogin(); }
+  render();
 }
 function A_social(p) {
   const nm = PROVIDER_NAME[p] || p;
@@ -332,7 +334,7 @@ function A_socialDone(p) {
   if (!parent || !name || !email || phone.replace(/\D/g, '').length < 8) return toast(L('أكمل البيانات ورقم الموبايل صحيح', 'Fill all fields with a valid mobile'), 'bad');
   const ex = D.students.find(s => s.email.toLowerCase() === email.toLowerCase());
   const s = ex || { id: uid('s'), name, parent, email, phone, country: VISITOR_COUNTRY, stage: 'pri', grade: 'G1', pass: '', confirmed: true, provider: p, active: true, joined: new Date().toISOString() };
-  if (!ex) D.students.push(s); save(); closeModal(); A_demoLogin(s.id); toast(L('تم الدخول بنجاح', 'Signed in'), 'ok');
+  if (!ex) { D.students.push(s); feedLog('signup', { studentId: s.id, data: { provider: p } }); } save(); closeModal(); A_demoLogin(s.id); toast(L('تم الدخول بنجاح', 'Signed in'), 'ok');
 }
 function A_register() {
   const miss = authKeep(); if (miss.length) { AUTH.err = authMissingMsg(miss); return render(); }
@@ -344,7 +346,7 @@ function A_register() {
   else if (D.students.some(s => s.email.toLowerCase() === f.email.toLowerCase())) AUTH.err = L('البريد مسجّل بالفعل', 'Email already registered');
   else {
     const s = { id: uid('s'), ...f, confirmed: false, provider: 'email', active: true, joined: new Date().toISOString() };
-    D.students.push(s);
+    D.students.push(s); feedLog('signup', { studentId: s.id, data: { provider: 'email' } });
     D.emails.push({ id: uid('em'), to: s.email, type: 'confirm', subject: 'أكّد بريدك الإلكتروني – NEXIUM FUTURA ACADEMY', body: `مرحباً ${s.parent}،\nاضغط على الرابط لتأكيد حسابك وتفعيل الحجز.`, at: new Date().toISOString(), status: 'sent' });
     save(); AUTH.mode = 'login'; A_demoLogin(s.id); toast(L('تم إنشاء الحساب – أرسلنا رسالة تأكيد لبريدك', 'Account created – confirmation email sent'), 'ok'); return;
   }
