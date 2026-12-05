@@ -14,7 +14,7 @@
    • النسخة الحقيقية: جدول parent_reviews في Supabase (ملف supabase/parent_reviews.sql)
      النسخة التجريبية: محفوظة في المتصفح (nexium_demo_reviews).
    ===================================================================== */
-const PR = { tab: 'pending', kind: 'all', q: '', tid: '', linkT: '' };
+const PR = { tab: 'pending', kind: 'all', q: '', tid: '', linkT: '', low: false };
 const PR_DEMO_KEY = 'nexium_demo_reviews';
 const PR_COLS = 'id,kind,teacher_id,show_name,parent_name,student_name,stage,grade,relation,stars,body,status,reply,reply_published,created_at,published_at,replied_at';
 IC.reply = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>';
@@ -142,7 +142,7 @@ function AD_previews() {
   const revs = all0.filter(r => r.kind !== 'question' && r.status === 'published');
   const tchs = (D.teachers || []).filter(t => t.active); if (PR.linkT && !tchs.some(t => t.id === PR.linkT)) PR.linkT = ''; const avg = revs.length ? revs.reduce((s, r) => s + (+r.stars || 0), 0) / revs.length : 0;
   const ql = PR.q.trim().toLowerCase();
-  const list = all0.filter(r => (PR.tab === 'all' || r.status === PR.tab) && (PR.kind === 'all' || r.kind === PR.kind) && (!PR.tid || r.teacher_id === PR.tid) && (!ql || [r.parent_name, r.student_name, r.body, r.reply, r.teacher_id ? prTName(r.teacher_id) : ''].some(x => String(x || '').toLowerCase().includes(ql))))
+  const list = all0.filter(r => (PR.tab === 'all' || r.status === PR.tab) && (PR.kind === 'all' || r.kind === PR.kind) && (!PR.tid || r.teacher_id === PR.tid) && (!PR.low || (r.kind === 'teacher' && +r.stars <= PR_LOW)) && (!ql || [r.parent_name, r.student_name, r.body, r.reply, r.teacher_id ? prTName(r.teacher_id) : ''].some(x => String(x || '').toLowerCase().includes(ql))))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const tabs = [['pending', L('بانتظار المراجعة', 'Awaiting review')], ['published', L('منشور', 'Published')], ['hidden', L('غير منشور', 'Unpublished')], ['all', L('الكل', 'All')]];
   const url = PR_url();
@@ -172,10 +172,12 @@ function AD_previews() {
   <div class="row between" style="gap:10px;margin-bottom:4px">
     <div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button class="${PR.tab === k ? 'on' : ''}" onclick="PR.tab='${k}';render()">${l} <span class="num pr-tc">${cnt(k)}</span></button>`).join('')}</div>
     <div class="row" style="gap:8px"><select class="input" style="width:auto" onchange="PR.kind=this.value;render()">${[['all', L('الكل', 'All')], ['review', L('تقييم الأكاديمية', 'Academy reviews')], ['teacher', L('تقييم المدرسين', 'Teacher ratings')], ['question', L('الأسئلة', 'Questions')]].map(([k, t]) => `<option value="${k}" ${PR.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <button class="btn sm ${PR.low ? 'bad' : 'ghost'}" onclick="PR.low=!PR.low;if(PR.low){PR.kind='teacher';PR.tab='all'};render()">⚠️ ${L('التقييمات المنخفضة', 'Low ratings')} <span class="num">${all0.filter(r => r.kind === 'teacher' && +r.stars <= PR_LOW).length}</span></button>
     ${PR.kind === 'teacher' || PR.tid ? `<select class="input" style="width:auto" onchange="PR.tid=this.value;render()"><option value="">${L('كل المدرسين', 'All teachers')}</option>${(D.teachers || []).map(t => `<option value="${esc(t.id)}" ${PR.tid === t.id ? 'selected' : ''}>${esc(tName(t))} (${all0.filter(r => r.teacher_id === t.id).length})</option>`).join('')}</select>` : ''}
     <input class="input" style="width:200px" placeholder="${L('بحث بالاسم أو الكلام…', 'Search name or text…')}" value="${esc(PR.q)}" onchange="PR.q=this.value;render()"></div>
   </div>
 
+  ${PR.kind === 'teacher' && !PR.tid ? PR_attentionHTML() : ''}
   <div class="pr-list">${list.map(PR_card).join('') || `<div class="card">${emptyBox(PR.tab === 'pending' ? L('مفيش حاجة بانتظار المراجعة 👌', 'Nothing awaiting review 👌') : L('مفيش نتائج', 'No results'), 'star')}</div>`}</div>
   ${IS_LIVE ? '' : `<div class="notice info" style="margin-top:14px">${icon('eye')} ${L('النسخة التجريبية: الآراء محفوظة في المتصفح ده بس. جرّب تبعت رأي من لينك التقييم وارجع اضغط تحديث.', 'Demo: reviews are stored in this browser only. Send one from the link, then press refresh.')}</div>`}`;
 }
@@ -186,7 +188,7 @@ function PR_card(r) {
   const meta = [r.student_name ? L('ولي أمر الطالب:', 'Parent of:') + ' <b>' + esc(r.student_name) + '</b>' : '', r.relation === 'father' ? L('الأب', 'Father') : r.relation === 'mother' ? L('الأم', 'Mother') : '', r.grade ? esc(gradeName(r.grade)) + (r.stage ? ' · ' + esc(stageName(r.stage)) : '') : r.stage ? esc(stageName(r.stage)) : ''].filter(Boolean).join(' · ');
   const stPill = pub ? `<span class="pill ok">${L('منشور', 'Published')}</span>` : hid ? `<span class="pill gray">${L('غير منشور', 'Unpublished')}</span>` : `<span class="pill gold">${L('بانتظار المراجعة', 'Awaiting review')}</span>`;
   return `<div class="card pr-card ${r.status}">
-    <div class="pr-head"><div class="row" style="gap:8px">${q ? `<span class="pill info">${icon('quest')} ${L('سؤال', 'Question')}</span>` : T ? `<span class="pill gold pr-tpill" onclick="PR.kind='teacher';PR.tid='${esc(r.teacher_id)}';render()" title="${L('كل تقييمات المدرس ده', 'All ratings for this teacher')}">👩‍🏫 ${L('تقييم مدرس:', 'Teacher:')} <b>${esc(prTName(r.teacher_id))}</b></span>` : `<span class="pill navy">★ ${L('تقييم الأكاديمية', 'Academy review')}</span>`}${stPill}</div><span class="small muted" title="${esc(fmtDT(r.created_at))}">${Date.now() - new Date(r.created_at).getTime() < 60000 ? L('الآن', 'just now') : esc(relTime(r.created_at))}</span></div>
+    <div class="pr-head"><div class="row" style="gap:8px">${q ? `<span class="pill info">${icon('quest')} ${L('سؤال', 'Question')}</span>` : T ? `<span class="pill gold pr-tpill" onclick="PR.kind='teacher';PR.tid='${esc(r.teacher_id)}';render()" title="${L('كل تقييمات المدرس ده', 'All ratings for this teacher')}">👩‍🏫 ${L('تقييم مدرس:', 'Teacher:')} <b>${esc(prTName(r.teacher_id))}</b></span>` : `<span class="pill navy">★ ${L('تقييم الأكاديمية', 'Academy review')}</span>`}${stPill}${T && +r.stars <= PR_LOW ? `<span class="pill bad">⚠️ ${L('تقييم منخفض', 'Low rating')}</span>` : ''}</div><span class="small muted" title="${esc(fmtDT(r.created_at))}">${Date.now() - new Date(r.created_at).getTime() < 60000 ? L('الآن', 'just now') : esc(relTime(r.created_at))}</span></div>
     <div class="pr-main">
       <div class="row" style="gap:12px;align-items:flex-start">${r.parent_name ? `<img class="av-img pr-av" src="${esc(genderAvatar(r.parent_name, g))}" alt="">` : '<div class="pr-av pr-anon">🔒</div>'}
         <div style="flex:1;min-width:0"><div class="row" style="gap:10px"><b class="pr-name ${r.parent_name ? '' : 'anon'}">${esc(prWho(r))}</b>${q ? '' : stars(r.stars)}</div>${T ? `<div class="tiny muted">${r.parent_name ? L('اختار يظهر باسمه على الموقع', 'Chose to show their name') : L('تقييم سرّي – ولي الأمر اختار من غير اسم (الاسم مش متسجّل)', 'Confidential – the parent chose to stay anonymous (no name stored)')}</div>` : meta ? `<div class="tiny muted">${meta}</div>` : ''}
@@ -202,3 +204,33 @@ function PR_card(r) {
       </div>
     </div></div>`;
 }
+
+/* ---------- مدرسين محتاجين متابعة (أي تقييم 2 نجوم أو أقل – منشور أو لا) ---------- */
+const PR_LOW = 2;
+function PR_attention() {
+  const by = {};
+  prAll().filter(r => r.kind === 'teacher' && r.teacher_id && +r.stars <= PR_LOW).forEach(r => { (by[r.teacher_id] = by[r.teacher_id] || []).push(r); });
+  return Object.entries(by).map(([tid, low]) => {
+    const all = prAll().filter(r => r.kind === 'teacher' && r.teacher_id === tid && +r.stars);
+    return { tid, n: low.length, total: all.length, avg: all.reduce((a, r) => a + +r.stars, 0) / (all.length || 1), last: low.map(r => String(r.created_at)).sort().pop(), pend: low.filter(r => r.status === 'pending').length };
+  }).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last));
+}
+function PR_attentionHTML() {
+  if (!can('cnt.reviews')) return '';
+  const A = PR_attention();
+  return `<div class="card pr-att"><div class="row between" style="margin-bottom:${A.length ? 10 : 0}px"><h3>⚠️ ${L('مدرسين محتاجين متابعة', 'Teachers needing attention')} ${A.length ? `<span class="pill bad num">${A.length}</span>` : ''}</h3><span class="tiny muted">${L('أي تقييم من اللينك بـ 2 نجوم أو أقل – منشور أو لا', 'Any link rating of 2 stars or less – published or not')}</span></div>
+    ${A.length ? A.map(x => { const t = tchById(x.tid); return `<div class="pr-att-row">${t ? avatarHTML(t, 'sm') : '<div class="pr-av pr-anon" style="width:36px;height:36px">?</div>'}<div style="flex:1;min-width:0"><b>${esc(prTName(x.tid))}</b><div class="tiny muted"><b class="num" style="color:var(--bad)">${x.n}</b> ${L('تقييم منخفض من', 'low ratings out of')} <span class="num">${x.total}</span> · ${L('متوسط تقييمات اللينك', 'link average')} ${stars(x.avg)} <span class="num">${x.avg.toFixed(1)}</span>${x.pend ? ` · <span style="color:var(--warn)">${x.pend} ${L('لسه ما اتراجعش', 'not reviewed yet')}</span>` : ''}</div></div><button class="btn sm ghost" onclick="PR.tab='all';PR.kind='teacher';PR.tid='${esc(x.tid)}';PR.low=true;go('previews')">${L('عرض التقييمات', 'View ratings')}</button></div>`; }).join('') : `<div class="small muted" style="margin-top:6px">✅ ${L('مفيش مدرس عنده تقييمات منخفضة دلوقتي', 'No teacher has low ratings right now')}</div>`}</div>`;
+}
+
+/* ---------- الصفحة الرئيسية: آراء أولياء الأمور في كل مدرس ---------- */
+function PR_teacherReviewsList(tid) {
+  const own = typeof stuById === 'function' && Array.isArray(D.ratings) ? D.ratings.filter(r => r.teacherId === tid).map(r => ({ stars: +r.stars, comment: r.comment, parent: stuById(r.studentId)?.parent || L('ولي أمر', 'A parent') })) : [];
+  return [...PR_teacherAsRatings(tid), ...own];
+}
+function LP_tReviews(tid) {
+  const t = (typeof publicTeachers === 'function' ? publicTeachers() : []).find(x => x.id === tid) || tchById(tid) || {};
+  const rs = PR_teacherReviewsList(tid);
+  modal(`${L('آراء أولياء الأمور في', 'Parent reviews for')} ${esc(t.name ? tName(t) : '')}`, `${t.r ? `<div class="row" style="gap:8px;margin-bottom:10px">${stars(t.r.v)} <b class="num">${t.r.v ? t.r.v.toFixed(1) : '—'}</b> <span class="small muted">(${t.r.n} ${L('تقييم', 'ratings')})</span></div>` : ''}
+    ${rs.length ? rs.map(r => `<div class="lp-trev"><div class="row between" style="gap:8px"><b class="small">${esc(r.parent)}</b>${stars(r.stars)}</div>${r.comment ? `<div class="small" style="margin-top:4px;line-height:1.8">${esc(r.comment)}</div>` : ''}${r.reply ? `<div class="lp-rev-reply" style="margin:8px 0 0"><b>${L('رد الأكاديمية', 'Academy reply')}</b>${esc(r.reply)}</div>` : ''}</div>`).join('') : `<div class="muted small">${L('لسه مفيش آراء مكتوبة', 'No written reviews yet')}</div>`}`);
+}
+const LP_tReviewsBtn = tid => { const n = PR_teacherReviewsList(tid).length; return n ? `<button class="lp-trev-btn" onclick="LP_tReviews('${esc(tid)}')">💬 ${L('آراء أولياء الأمور', 'Parent reviews')} (<span class="num">${n}</span>)</button>` : ''; };
