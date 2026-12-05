@@ -305,7 +305,28 @@ const tchById = id => D.teachers.find(t => t.id === id);
 const stuById = id => D.students.find(s => s.id === id);
 const tName = t => t ? (LANG === 'ar' ? t.name : (t.nameEn || t.name)) : '—';
 const initials = n => String(n || '?').replace(/^(أ\.|د\.|م\.|Mr\.|Ms\.|Dr\.)\s*/, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
-const countryBy = code => D.countries.find(c => c.code === code) || D.countries[0];
+/* ---------- تحديد النوع (ولد / بنت) من الاسم – عشان صورة الأفاتار الافتراضية ----------
+   بيبص على أول اسم: قايمة أسماء بنات معروفة + نهايات الأسماء (ة / ه / اء / ى / ا) مع استثناءات لأسماء الولاد.
+   لو المدرس مرفوع له صورة من لوحة الإدارة، صورته هي اللي بتظهر مش الأفاتار. */
+const _arNorm = s => String(s || '').replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').trim();
+const FEMALE_AR = new Set('مريم زينب هند سعاد ايمان ابرار امل سحر نسرين ياسمين ياسمينه شيرين جيهان نيفين رحاب وعد عبير غدير ريم روان رنا لبنى دينا رانيا نور نورهان نوران سوزان كوثر جنات جنى جنا ملك رغد شهد اريج وجدان ابتسام انتصار اعتماد اخلاص احسان افنان بسمه تسنيم تقى حنين حنان حلا دعاء الاء اسراء اسماء شيماء هناء وفاء سناء رجاء ثناء صفاء ضحى منى هدى سلمى ليلى نهى بشرى سلوى نجوى رضوى ندى يارا سارا ساره لارا مايا ليان لين ميار ميرنا مي ميرال فرح رهف رزان سجى جود غاده نجلاء هيام هيفاء عفاف نوال امال اماني اميره فاطمه عائشه خديجه زهراء'.split(' '));
+const MALE_AR_EXC = new Set('حمزه اسامه طلحه عبيده معاويه عطيه حذيفه عروه عكرمه قتاده خليفه حماده طه علاء بهاء ضياء رضا مصطفى موسى عيسى يحيى مرتضى مجتبى زكريا مصطفي يحيي موسي عيسي هيثم وائل نبيل جمال عمرو شريف'.split(' '));
+const FEMALE_EN = new Set('mariam maryam mary sara sarah mona nour noor nora aya esraa israa alaa doaa duaa amira amera fatma fatima heba yasmin yasmine salma nada rana reem mai may asmaa shaimaa eman iman hana hanaa dina rania nesma nesreen nermin noha hoda huda laila layla lina lara maya malak farah rahma basma marwa ghada abeer amal wafaa sana rawan razan shahd jana jude habiba menna mennah ola aliaa zeinab zainab khadija aisha sohila soha samar samah safaa dalia yara rehab radwa mayar merna miral jasmine emily anna'.split(' '));
+const MALE_EN_EXC = new Set('hamza osama usama mustafa mostafa moustafa taha reda ridha musa mousa yahya zakaria zakariya joshua luca attia hozaifa oqba okba'.split(' '));
+function nameGender(name) {
+  const raw = String(name || '').trim(); if (!raw) return 'm';
+  if (/^(أستاذة|استاذة|أستاذه|استاذه|الأستاذة|الاستاذة|أ\.?\s*ة|Mrs\.?|Ms\.?|Miss)\s/i.test(raw) || /^(أم|ام)\s/.test(raw) || /^(ولية|والدة|mother|mom)\b/i.test(raw)) return 'f';
+  if (/^(أستاذ|استاذ|Mr\.?|أبو|ابو|والد|father|dad)\s/i.test(raw)) return 'm';
+  const words = raw.replace(/^(أ\.|ا\.|د\.|م\.|Dr\.|Eng\.|Prof\.)\s*/i, '').trim().split(/\s+/); let w = words[0] || '';
+  if (/^[a-z'’-]+$/i.test(w)) { w = w.toLowerCase().replace(/['’-]/g, ''); if (MALE_EN_EXC.has(w)) return 'm'; if (FEMALE_EN.has(w)) return 'f'; return /(aa|a|ah|ia|een|ine)$/.test(w) ? 'f' : 'm'; }
+  w = _arNorm(w).replace(/ة/g, 'ه'); if (!w) return 'm';
+  if (MALE_AR_EXC.has(w) || /^عبد/.test(w)) return 'm';
+  if (FEMALE_AR.has(w)) return 'f';
+  if (/الله$/.test(w)) return 'm';
+  return /(ه|اء|ى|ا)$/.test(w) && w.length > 2 ? 'f' : 'm';
+}
+const genderAvatar = (name, g) => (g || nameGender(name)) === 'f' ? 'assets/avatars/teacher-female.svg' : 'assets/avatars/teacher-male.svg';
+const countryBy = code =>D.countries.find(c => c.code === code) || D.countries[0];
 // التقييم = تقييمات أولياء الأمور + التقييم المبدئي اللي حدده الرئيس التنفيذي (كأنه عدد تقييمات بوزن معيّن)
 const parentRating = tid => { const r = D.ratings.filter(x => x.teacherId === tid); return r.length ? r.reduce((a, b) => a + b.stars, 0) / r.length : 0; };
 const ratingOf = tid => { const t = tchById(tid); const n = D.ratings.filter(x => x.teacherId === tid).length; const base = t && t.baseRating != null && t.baseRating !== '' ? t.baseRating : (t && t.adminRating ? +t.adminRating : null); return combinedRating(parentRating(tid), n, base, t && t.baseRating != null && t.baseRating !== '' ? t.baseCount : 10); };

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Teacher">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A4A9E"/><stop offset="1" stop-color="#0B2463"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3C9A3"/><stop offset="1" stop-color="#E2AC84"/></linearGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A4766"/><stop offset="1" stop-color="#222C45"/></linearGradient>
+    <clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="256" height="256" fill="url(#bg)"/>
+    <circle cx="128" cy="104" r="92" fill="#fff" opacity=".05"/>
+    <!-- neck -->
+    <path d="M106 160h44v30c0 10-44 10-44 0z" fill="#D59C74"/>
+    <!-- body / suit -->
+    <path d="M30 256c4-46 30-66 70-74l28 22 28-22c40 8 66 28 70 74z" fill="url(#suit)"/>
+    <!-- shirt -->
+    <path d="M100 182l28 22 28-22-6-8-22 16-22-16z" fill="#fff"/>
+    <path d="M110 186l18 18 18-18 6 14-24 56-24-56z" fill="#F4F6FB"/>
+    <!-- tie -->
+    <path d="M122 204h12l4 10-6 42h-8l-6-42z" fill="#D4A12A"/>
+    <path d="M122 204h12l-2 8h-8z" fill="#B8871C"/>
+    <!-- lapels -->
+    <path d="M100 182l-6 8 16 66 18-52z" fill="#2B3654"/>
+    <path d="M156 182l6 8-16 66-18-52z" fill="#2B3654"/>
+    <!-- ears -->
+    <ellipse cx="82" cy="118" rx="9" ry="14" fill="#E2AC84"/>
+    <ellipse cx="174" cy="118" rx="9" ry="14" fill="#E2AC84"/>
+    <!-- head -->
+    <path d="M84 104c0-30 20-50 44-50s44 20 44 50v20c0 30-20 52-44 52s-44-22-44-52z" fill="url(#skin)"/>
+    <!-- beard (short, trimmed) -->
+    <path d="M84 118c1 34 20 58 44 58s43-24 44-58c-3 8-7 13-11 15-8-4-20-6-33-6s-25 2-33 6c-4-2-8-7-11-15z" fill="#2E211B" opacity=".8"/>
+    <ellipse cx="128" cy="152" rx="15" ry="7.5" fill="#E6B18A"/>
+    <path d="M110 142c6-5 12-6 18-3 6-3 12-2 18 3-6 2-12 2-18 0-6 2-12 2-18 0z" fill="#2E211B"/>
+    <!-- mouth -->
+    <path d="M119 151c6 4 12 4 18 0" stroke="#9A4F45" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- hair -->
+    <path d="M82 108c-4-40 18-62 48-62 26 0 46 16 44 52-6-12-12-20-24-24-16 8-40 10-58 6-6 6-8 16-10 28z" fill="#2E211B"/>
+    <path d="M96 76c14 6 40 6 56-4" stroke="#3F2E25" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+    <!-- brows -->
+    <path d="M100 104c6-4 14-4 20-1M136 103c6-3 14-3 20 1" stroke="#2E211B" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    <!-- eyes -->
+    <ellipse cx="110" cy="116" rx="4.5" ry="5" fill="#2A1B14"/>
+    <ellipse cx="146" cy="116" rx="4.5" ry="5" fill="#2A1B14"/>
+    <circle cx="111.5" cy="114.5" r="1.4" fill="#fff"/><circle cx="147.5" cy="114.5" r="1.4" fill="#fff"/>
+    <!-- nose -->
+    <path d="M128 118v14c0 3-3 4-6 4" stroke="#C98D66" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
