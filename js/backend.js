@@ -81,6 +81,7 @@ async function liveLoad() {
   N.home = homeMerge(N.home); Object.defineProperty(N.home, '__m', { value: true, enumerable: false });
   if (LIVE.profile?.role === 'ceo') { const rr = await sb.rpc('list_reset_requests'); N.resets = Array.isArray(rr.data) ? rr.data : []; } else N.resets = [];
   if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role)) { const vs = await sb.rpc('visit_stats'); N.visits = Array.isArray(vs.data) ? vs.data : null; }
+  if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role) && typeof feedLoad === 'function') await feedLoad(sb);   // التنبيهات (js/feed.js)
   N.pubReviews = await prLoadPublic(sb);
   if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role)) N.parentReviews = await prLoadAdmin(sb);   // كل الآراء للمراجعة (null = لسه ماتشغّلش ملف parent_reviews.sql)
   D = N; takeSnapshot();
@@ -200,6 +201,7 @@ async function afterSignIn() {
   APP.view = want === 'admin' ? 'overview' : (prof.role === 'student' && LIVE.manyKids ? 'family' : 'home');
   render(); liveRealtime();
   const me = currentUser();
+  if (prof.role === 'student' && typeof feedLogin === 'function') feedLogin();   // تنبيه "دخل المنصة" للإدارة
   if (prof.role === 'student' && me && (!me.phone || !me.name)) setTimeout(liveCompleteProfile, 300);
   if (prof.role === 'teacher' && me && me.active === false) { toast(L('حساب المدرس موقوف – تواصل مع الإدارة', 'Teacher account suspended – contact admin'), 'bad'); }
 }
@@ -210,6 +212,7 @@ function liveRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, bump)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, bump)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'enrollments' }, bump).subscribe();
+  if (typeof feedRealtime === 'function') feedRealtime();   // التنبيهات اللحظية للإدارة (js/feed.js)
 }
 
 /* ---------- replace demo actions with server actions ---------- */

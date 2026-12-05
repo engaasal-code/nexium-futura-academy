@@ -158,7 +158,7 @@ function S_confirmBooking() {
   if (studentConflict(u.id, new Date(s.start).getTime(), s.dur)) return toast(L('عندك حصة تانية في نفس الوقت', 'You have another session at this time'), 'bad');
   const enr = activeEnrollment(u.id, SB.subject); if (!enr) return toast(L('مفيش رصيد', 'No balance'), 'bad');
   Object.assign(s, { status: 'booked', studentId: u.id, subjectId: SB.subject, enrollmentId: enr.id, objectives: '', material: '', assignment: '', recording: '' });
-  queueReminder(D, s); save(); closeModal();
+  queueReminder(D, s); feedLog('booking', { studentId: u.id, subjectId: SB.subject, data: { teacher: s.teacherId, start: s.start, by: 'student' } }); save(); closeModal();
   modal(L('تم الحجز ✓', 'Booked ✓'), `<div style="text-align:center"><div style="font-size:48px">🎉</div><h3>${esc(subjName(subjById(s.subjectId)))} · ${esc(tName(tchById(s.teacherId)))}</h3><p class="num" style="font-size:16px;font-weight:700;color:var(--link)">${fmtDT(s.start)}</p>
     <div class="notice gold" style="text-align:start">${icon('mail')} ${L('هيوصلك إيميل على', 'An email will be sent to')} <b class="num">${esc(u.email)}</b> ${L('فيه لينك الزوم قبل الحصة بـ 10 دقايق.', 'with the Zoom link 10 minutes before the session.')}</div></div>`,
     `<button class="btn" onclick="closeModal();go('schedule')">${L('عرض جدولي', 'View my schedule')}</button>`);
@@ -185,6 +185,7 @@ function S_checkout(sid, n) {
   const u = currentUser(); const sub = subjById(sid); const pk = PACKAGES.find(p => p.n === n); const C = displayCountry(u); const p = pkgPrice(sub, pk, C);
   const methods = D.methods.filter(m => m.on);
   window.__ck = { sid, n, amount: p.total, cur: C.cur, method: methods[0]?.id, file: '' };
+  feedLog('checkout', { studentId: u.id, subjectId: sid, sessions: n });   // تنبيه للإدارة: "فتح الاشتراك" (زي ضاف للسلة)
   modal(L('إتمام الاشتراك', 'Checkout'), `<div class="kv" style="margin-bottom:14px"><dt>${L('المادة', 'Subject')}</dt><dd>${esc(subjName(sub))} · ${stageName(sub.stage)}</dd><dt>${L('الباقة', 'Package')}</dt><dd>${L(pk.ar, pk.en)}</dd><dt>${L('الإجمالي', 'Total')}</dt><dd style="color:var(--link);font-size:18px">${money(p.total, C)}</dd></div>
     <h4 style="margin-bottom:8px">${L('طريقة الدفع', 'Payment method')}</h4>
     <div class="grid" style="gap:8px">${methods.map((m, i) => `<label class="row" style="border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="pm" ${i === 0 ? 'checked' : ''} onchange="window.__ck.method='${m.id}'"><div style="flex:1"><div class="row between"><b>${L(m.ar, m.en)}</b>${m.logo ? payBadge(m, true) : ''}</div><div class="small muted">${esc(m.details)}</div></div></label>`).join('') || `<div class="notice warn">${L('لا توجد طرق دفع مفعّلة حالياً', 'No payment methods enabled')}</div>`}</div>
@@ -197,6 +198,7 @@ function S_pay() {
   if (!c.file) return toast(L('ارفع صورة الإيصال الأول', 'Please upload the receipt'), 'bad');
   const today = new Date();
   D.enrollments.push({ id: uid('e'), studentId: u.id, subjectId: c.sid, sessions: c.n, amount: c.amount, currency: c.cur, method: c.method, paid: 0, status: 'pending', created: today.toISOString(), from: ymd(today), to: ymd(new Date(today.getTime() + PKG_DAYS() * DAY)), receipt: c.file });
+  feedLog('order', { studentId: u.id, subjectId: c.sid, data: { amount: c.amount, currency: c.cur, sessions: c.n, status: 'pending' } });
   save(); closeModal(); toast(L('تم إرسال طلب الدفع – هنبلغك أول ما يتأكد', 'Payment submitted – we’ll notify you when approved'), 'ok'); go('payments');
 }
 
@@ -238,6 +240,7 @@ function S_saveRate(tid) {
   const u = currentUser(); if (!window.__rate) return toast(L('اختار عدد النجوم', 'Pick stars'), 'bad');
   const c = val('rt_c'); if (contactViolation(c)) return toast(L('غير مسموح بكتابة بيانات تواصل', 'Contact details not allowed'), 'bad');
   const ex = D.ratings.find(r => r.teacherId === tid && r.studentId === u.id);
+  if (!ex && !IS_LIVE) feedLog('rating', { studentId: u.id, data: { teacher: tid, stars: window.__rate } });
   if (ex) Object.assign(ex, { stars: window.__rate, comment: c, at: new Date().toISOString() }); else D.ratings.push({ id: uid('r'), teacherId: tid, studentId: u.id, stars: window.__rate, comment: c, at: new Date().toISOString() });
   save(); closeModal(); toast(L('شكراً على تقييمك', 'Thanks for your rating'), 'ok'); render();
 }
@@ -438,7 +441,7 @@ async function S_saveChild() {
   const name = val('ac_n'); const [st, g] = val('ac_g').split(':'); if (name.length < 2) return toast(L('اكتب اسم الطالب', 'Enter the student’s name'), 'bad');
   const u = currentUser(); let id;
   if (IS_LIVE) { const { data, error } = await LIVE.sb.rpc('add_child', { p_name: name, p_stage: st, p_grade: g }); if (error) return toast(liveErr(error.message), 'bad'); id = data; await liveLoad(); }
-  else { id = uid('s'); D.students.push({ id, name, parent: u.parent, email: u.email, phone: u.phone, country: u.country, stage: st, grade: g, pass: u.pass, confirmed: u.confirmed, provider: u.provider, active: true, joined: new Date().toISOString(), withdrawn: false }); save(); }
+  else { id = uid('s'); D.students.push({ id, name, parent: u.parent, email: u.email, phone: u.phone, country: u.country, stage: st, grade: g, pass: u.pass, confirmed: u.confirmed, provider: u.provider, active: true, joined: new Date().toISOString(), withdrawn: false }); feedLog('child_added', { studentId: id }); save(); }
   closeModal(); toast(L('تمت إضافة ', 'Added ') + name + ' ✓', 'ok'); APP.view = 'family'; render();
 }
 

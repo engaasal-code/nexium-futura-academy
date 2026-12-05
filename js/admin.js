@@ -79,7 +79,7 @@ function AD_overview() {
   if (IS_LIVE && !LIVE.mfa) liveMfaState().then(m => { LIVE.mfa = m; if (!m.factor && ['overview', 'security'].includes(APP.view)) softRender(); }).catch(() => {});
   const mfaWarn = IS_LIVE && LIVE.mfa && !LIVE.mfa.factor ? `<div class="notice warn" style="margin-bottom:16px">${icon('shield')} <div><b>${L('حسابك محمي بكلمة المرور بس.', 'Your account is protected by a password only.')}</b> ${L('فعّل التحقق بخطوتين عشان محدش يقدر يدخل لوحة الإدارة حتى لو عرف كلمة المرور.', 'Turn on 2-step verification so nobody can enter the admin panel even with your password.')} <button class="btn sm gold" onclick="go('security')">${L('فعّله دلوقتي', 'Turn it on')}</button></div></div>` : '';
   return `${mfaWarn}<div class="page-h"><div><div class="crumbs">${L('الإدارة', 'Admin')}</div><h1>${L('نظرة عامة', 'Overview')}</h1><p>NEXIUM FUTURA ACADEMY · <span class="num">${fmtDate(new Date().toISOString())}</span></p></div></div>
-  ${AD_monthSummary()}
+  ${feedOn() ? `<div class="ov-top">${AD_monthSummary()}${AD_feedCard()}</div>` : AD_monthSummary()}
   <div class="grid g4 sec"><div class="stat"><div class="ic navy">${icon('users')}</div><div><div class="v num">${D.students.filter(s => s.active).length}</div><div class="l">${L('طالب نشط', 'Active students')}</div></div></div>
     <div class="stat"><div class="ic gold">${icon('cap')}</div><div><div class="v num">${D.teachers.filter(t => t.active).length}</div><div class="l">${L('مدرس', 'Teachers')}</div></div></div>
     <div class="stat"><div class="ic info">${icon('cal')}</div><div><div class="v num">${week}</div><div class="l">${L('حصة خلال ± 7 أيام', 'Sessions ± 7 days')}</div></div></div>

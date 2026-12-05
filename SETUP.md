@@ -1,5 +1,9 @@
 # دليل تشغيل NEXIUM FUTURA ACADEMY كنسخة حقيقية
 
+> ## 🔔 تحديث v5 (5 ديسمبر 2026) – التنبيهات
+> Supabase ← **SQL Editor ← New query** ← الصق محتوى `supabase/NEXIUM_DB_UPDATE_v5_notifications.sql` كله ← **Run**. لازم يظهر `تم التحديث ✓ – NEXIUM v5 (التنبيهات)`.
+> وبس – الملف `js/feed.js` جديد ومتضاف في `index.html`.
+
 > ## 🆕 تحديث v4 (28 نوفمبر 2026) – لو المنصة شغالة عندك بالفعل اعمل الخطوات دي بس
 > 1. **قاعدة البيانات:** Supabase ← **SQL Editor ← New query** ← الصق محتوى `supabase/NEXIUM_DB_UPDATE_v4.sql` كله ← **Run**. لازم يظهر `تم التحديث ✓ – NEXIUM v4`.
 > 2. **الموقع:** ارفع كل ملفات المجلد على GitHub مكان القديمة (فيه 3 ملفات جديدة: `js/savebar.js` و `js/stats.js` و `js/images.js`). متغيّرش `js/config.js`.
