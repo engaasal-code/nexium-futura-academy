@@ -733,3 +733,5 @@ html[data-theme=dark] .site-visit:hover{color:#06173F;background:var(--gold)}
 html[data-theme=dark] .sl-a{color:var(--gold-2);background:rgba(212,161,42,.1)}
 html[data-theme=dark] .sl-a:hover{color:#06173F;background:var(--gold)}
 html[data-theme=dark] .sl-share{color:#C9D7FF}
+.img-field .pick{cursor:pointer;transition:.15s}
+.img-field .pick:hover{border-color:var(--gold)!important;color:#A67812;box-shadow:0 0 0 3px var(--gold-soft)}

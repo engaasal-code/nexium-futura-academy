@@ -76,13 +76,15 @@ function can(perm) {
 
 /* ---------- modal / toast ---------- */
 function modal(title, body, foot = '', opts = {}) {
-  closeModal();
+  closeModal(true);
   const el = document.createElement('div'); el.className = 'ov'; el.id = 'ov';
   el.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''}" role="dialog"><div class="modal-h"><h3>${title}</h3><button class="x-btn" onclick="closeModal()" aria-label="close">×</button></div><div class="modal-b">${body}</div>${foot ? `<div class="modal-f">${foot}</div>` : ''}</div>`;
   el.addEventListener('mousedown', e => { if (e.target === el) closeModal(); });
   document.body.appendChild(el); if (opts.mount) opts.mount(el);
 }
-function closeModal() { const o = $('#ov'); if (o) o.remove(); }
+// لو فيه نافذة مفتوحة (زي فورم المدرس) واتفتح فوقها شاشة قص الصورة، بنشيلها مؤقتاً ونرجّعها زي ما هي بعد القص
+function stashModal() { const o = $('#ov'); if (o && !window.__ovStash) { o.remove(); window.__ovStash = o; } }
+function closeModal(keepStash) { const o = $('#ov'); if (o) o.remove(); if (!keepStash && window.__ovStash) { const s = window.__ovStash; window.__ovStash = null; document.body.appendChild(s); } }
 function toast(msg, kind = '') {
   let c = $('.toasts'); if (!c) { c = document.createElement('div'); c.className = 'toasts'; document.body.appendChild(c); }
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; c.appendChild(t); setTimeout(() => t.remove(), 3400);

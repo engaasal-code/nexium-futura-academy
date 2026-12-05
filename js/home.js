@@ -197,7 +197,7 @@ function LP_revInit() {
 }
 
 /* ---------- رفع الصور: js/images.js (المقاسات الثابتة لكل صورة) ---------- */
-const imgField = (cur, onPick, onClear, opts = {}) => `<div class="img-field ${opts.round ? 'round' : ''}">${opts.spec && onPick ? imgSpecHint(opts.spec) : ''}${safeImg(cur) ? `<img src="${esc(safeImg(cur))}" alt="">` : `<div class="img-ph">${icon('upload')}<span>${L('مفيش صورة', 'No image')}</span></div>`}
+const imgField = (cur, onPick, onClear, opts = {}) => `<div class="img-field ${opts.round ? 'round' : ''}">${opts.spec && onPick ? imgSpecHint(opts.spec) : ''}${(() => { const clk = onPick ? ` role="button" tabindex="0" title="${L('اضغط لرفع صورة', 'Click to upload')}" onclick="${onPick}" onkeydown="if(event.key==='Enter'){${onPick}}"` : ''; return safeImg(cur) ? `<img class="${onPick ? 'pick' : ''}" src="${esc(safeImg(cur))}" alt=""${clk}>` : `<div class="img-ph ${onPick ? 'pick' : ''}"${clk}>${icon('upload')}<span>${onPick ? L('اضغط لرفع صورة', 'Click to upload') : L('مفيش صورة', 'No image')}</span></div>`; })()}
   ${onPick ? `<div class="row" style="gap:6px"><button type="button" class="btn sm gold" onclick="${onPick}">${icon('upload')} ${safeImg(cur) ? L('تغيير', 'Change') : L('رفع صورة', 'Upload')}</button>${safeImg(cur) && onClear ? `<button type="button" class="btn sm bad ghost" onclick="${onClear}">${icon('trash')}</button>` : ''}</div>` : ''}</div>`;
 
 /* ---------- محرّر الواجهة (لوحة الإدارة) ---------- */

@@ -41,7 +41,7 @@ function pickImage(onDone, opts = {}) {
     let img; try { img = await loadImg(f); } catch (e) { return toast(L('تعذّر قراءة الصورة', 'Could not read the image'), 'bad'); }
     const iw = img.naturalWidth, ih = img.naturalHeight;
     if (iw < S.minW || (S.minH && ih < S.minH)) {
-      window.__imgDone = onDone;
+      window.__imgDone = onDone; stashModal();
       return modal(L('الصورة صغيرة ومش هتبان واضحة', 'The image is too small'), `<p style="margin-top:0">${L('مقاس الصورة اللي اخترتها', 'Your image is')} <b class="num" dir="ltr">${iw}×${ih}</b>.</p>
         <div class="notice warn">${icon('upload')} <div><b>${L(S.ar, S.en)}</b>: ${imgSpecLabel(key)}</div></div><p class="small muted">${L('ارفع صورة بمقاس أكبر عشان الموقع يفضل شكله احترافي على الكمبيوتر والموبايل.', 'Please upload a larger image so the site stays sharp on every screen.')}</p>`,
         `<button class="btn gold" onclick="closeModal();pickImage(window.__imgDone,{spec:'${key}'})">${icon('upload')} ${L('اختار صورة تانية', 'Choose another image')}</button>`);
@@ -56,7 +56,7 @@ async function loadImg(file) { const url = URL.createObjectURL(file); const img 
 /* ---------- القص: اسحب الصورة لتحريكها، والشريط للتكبير ---------- */
 const CROP = {};
 function cropModal(key, img, name, onDone) {
-  const S = IMG_SPECS[key]; Object.assign(CROP, { key, img, onDone, z: 1, x: 0, y: 0 });
+  const S = IMG_SPECS[key]; Object.assign(CROP, { key, img, onDone, z: 1, x: 0, y: 0 }); stashModal();
   modal(L('ضبط الصورة', 'Adjust the image') + ' · ' + L(S.ar, S.en), `<div class="small muted" style="margin:-4px 0 10px">${L('اسحب الصورة عشان تختار الجزء اللي هيظهر، وكبّرها من الشريط. الإطار ده بنفس شكل المكان في الموقع.', 'Drag to choose what shows, zoom with the slider. The frame matches the spot on the site.')}</div>
     <div class="crop-box ${S.round ? 'round' : ''}" id="crop_box" style="aspect-ratio:${S.w}/${S.h}"><img id="crop_img" src="${img.__url}" alt="" draggable="false"></div>
     <div class="row" style="margin-top:12px;gap:10px"><span>🔍</span><input type="range" id="crop_z" min="1" max="3" step="0.01" value="1" style="flex:1" oninput="CROP.z=+this.value;cropDraw()"><button class="btn sm ghost" onclick="CROP.z=1;CROP.x=CROP.y=null;document.getElementById('crop_z').value=1;cropDraw()">${L('توسيط', 'Center')}</button></div>
