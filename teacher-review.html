@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261205j">
-  <link rel="stylesheet" href="css/review.css?v=20261205j">
+  <link rel="stylesheet" href="css/style.css?v=20261205l">
+  <link rel="stylesheet" href="css/review.css?v=20261205l">
 </head>
 <body class="rv-body">
   <main class="rv-wrap">
@@ -32,16 +32,13 @@
     </header>
 
     <section class="card rv-card" id="tr_form_card">
-      <div class="tr-secret">🔒 <div><b>تقييم سرّي</b><span>مش بنسأل عن أي بيانات للطالب، وانت تختار تظهر باسمك أو من غير اسم.</span></div></div>
+      <div class="tr-secret">🔒 <div><b>تقييم سرّي</b><span>مش بنسأل عن أي بيانات للطالب، وتقدر تقيّم من غير اسمك لو حابب.</span></div></div>
 
       <form id="tr_form" novalidate autocomplete="off">
         <div class="field" id="tr_teacher_field">
           <label>المدرس <b class="req"></b></label>
-          <div class="rv-tsel hidden" id="rv_tsel"></div>
-          <div id="rv_tpick">
-            <input class="input" id="rv_tq" placeholder="🔍 ابحث باسم المدرس أو المادة">
-            <div class="rv-tlist" id="rv_tlist"><div class="tiny muted">جاري تحميل المدرسين…</div></div>
-          </div>
+          <select class="input tr-select" id="tr_tsel" aria-label="اختار المدرس"><option value="">جاري تحميل المدرسين…</option></select>
+          <div class="rv-tsel tr-tcard hidden" id="rv_tsel"></div>
         </div>
 
         <div class="field">
@@ -59,12 +56,9 @@
         </div>
 
         <div class="field">
-          <label>اسمك</label>
-          <div class="tr-name-opts" role="radiogroup">
-            <button type="button" class="on" data-v="0" role="radio" aria-checked="true"><b>🔒 من غير اسم</b><span>محدش هيعرف مين اللي قيّم</span></button>
-            <button type="button" data-v="1" role="radio" aria-checked="false"><b>👤 باسمي</b><span>اسمك يظهر مع التقييم</span></button>
-          </div>
-          <input class="input hidden" id="tr_name" maxlength="60" placeholder="اكتب اسمك (مثلاً: أم يوسف)" autocomplete="name" style="margin-top:10px">
+          <label for="tr_name" id="tr_name_l">اسمك <b class="req"></b></label>
+          <input class="input" id="tr_name" maxlength="60" placeholder="مثلاً: أم يوسف أو خالد العتيبي" autocomplete="name">
+          <label class="tr-anon" id="tr_anon_box"><input type="checkbox" id="tr_anon"> <span><b>🔒 قيّم من غير اسم</b><i>اسمك مش هيتبعت خالص – محدش هيعرف مين اللي قيّم، ولا المدرس ولا الإدارة.</i></span></label>
         </div>
 
         <!-- فخ للبرامج الآلية (مخفي عن البشر) -->
@@ -90,7 +84,7 @@
   </main>
 
   <script src="js/vendor/supabase-2.119.2.js"></script>
-  <script src="js/config.js?v=20261205j"></script>
-  <script src="js/teacher-review-page.js?v=20261205j"></script>
+  <script src="js/config.js?v=20261205l"></script>
+  <script src="js/teacher-review-page.js?v=20261205l"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 /* =====================================================================
    صفحة تقييم المدرسين (teacher-review.html) – سرّية
    - من غير أي بيانات عن الطالب (لا اسم، لا مرحلة، لا صف).
-   - نجوم + رأي (اختياري) + ولي الأمر بيختار: "من غير اسم" (الاسم مش بيتبعت خالص) أو "باسمي".
+   - المدرس من قائمة منسدلة (وبعد الاختيار اسمه وصورته بيظهروا كبار).
+   - نجوم + رأي (اختياري) + اسم ولي الأمر (الأساسي) – أو "قيّم من غير اسم" (الاسم مش بيتبعت خالص).
    - لينك لكل المدرسين: teacher-review.html  ·  لمدرس محدد: teacher-review.html?t=كود_المدرس
    - النسخة الحقيقية: Supabase (submit_parent_review بنوع teacher) – والتقييم بيستنى موافقة الإدارة.
    - النسخة التجريبية: بيتحفظ في المتصفح.
@@ -10,11 +11,11 @@
   const $ = id => document.getElementById(id);
   const STAR_L = ['', 'ضعيف', 'مقبول', 'جيد', 'جيد جداً', 'ممتاز'];
   const ERR = {
-    TEACHER: 'اختار المدرس من القائمة', STARS: 'اختار عدد النجوم', NAME: 'اكتب اسمك (حرفين على الأقل) – أو اختار "من غير اسم"',
+    TEACHER: 'اختار المدرس من القائمة', STARS: 'اختار عدد النجوم', NAME: 'اكتب اسمك (حرفين على الأقل) – أو علّم على "قيّم من غير اسم"',
     TEXT: 'الرأي طويل أوي (800 حرف بالكتير)', LIMIT: 'وصلنا منك تقييمات كتير النهارده – شكراً! جرّب تاني بكرة.', BUSY: 'فيه ضغط حالياً – جرّب تاني بعد شوية.',
   };
   const QS = new URLSearchParams(location.search);
-  const F = { teacher: QS.get('t') || '', fixed: !!QS.get('t'), teachers: [], stars: 0, named: false, busy: false };
+  const F = { teacher: QS.get('t') || '', fixed: !!QS.get('t'), teachers: [], stars: 0, named: true, busy: false };
   const LIVE = typeof IS_LIVE !== 'undefined' && IS_LIVE;
   const sb = LIVE ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,26 +33,22 @@
         const [a, b] = await Promise.all([sb.rpc('public_teachers'), sb.from('subjects').select('id,ar')]);
         ts = Array.isArray(a.data) ? a.data : []; subs = b.data || [];
       } else { const d = JSON.parse(localStorage.getItem('nexium_demo_v1') || 'null'); if (d) { ts = (d.teachers || []).filter(t => t.active).map(t => ({ id: t.id, name: t.name, photo: t.photo, subject_ids: (t.subjects || []).map(x => x.id) })); subs = d.subjects || []; } }
-    } catch (e) { console.warn(e); $('rv_tlist').innerHTML = '<div class="tiny muted">تعذّر تحميل المدرسين – حدّث الصفحة.</div>'; return; }
+    } catch (e) { console.warn(e); $('tr_tsel').innerHTML = '<option value="">تعذّر تحميل المدرسين – حدّث الصفحة</option>'; return; }
     const sn = Object.fromEntries(subs.map(x => [x.id, x.ar]));
-    F.teachers = ts.map(t => ({ id: t.id, name: t.name, photo: t.photo, subj: [...new Set((t.subject_ids || []).map(id => sn[id]).filter(Boolean))].slice(0, 3).join(' · ') }));
+    F.teachers = ts.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')).map(t => ({ id: t.id, name: t.name, photo: t.photo, subj: [...new Set((t.subject_ids || []).map(id => sn[id]).filter(Boolean))].slice(0, 3).join(' · ') }));
     if (F.teacher && !curT()) { F.teacher = ''; F.fixed = false; }   // لينك قديم لمدرس اتوقف
     paintTeachers();
   }
+  // قائمة منسدلة بالمدرسين – وبعد الاختيار كارت كبير بالاسم والصورة
   function paintTeachers() {
-    const cur = curT();
+    const cur = curT(), sel = $('tr_tsel');
     $('tr_title').textContent = F.fixed && cur ? 'قيّم ' + cur.name : 'قيّم المدرس';
-    $('rv_tsel').classList.toggle('hidden', !cur); $('rv_tpick').classList.toggle('hidden', !!cur);
-    if (cur) {
-      $('rv_tsel').innerHTML = `<img src="${esc(tImg(cur))}" alt=""><div><b>${esc(cur.name)}</b>${cur.subj ? `<div class="tiny muted">${esc(cur.subj)}</div>` : ''}</div>${F.fixed ? '' : '<button type="button" class="btn sm ghost" id="rv_tchange">تغيير</button>'}`;
-      if ($('rv_tchange')) $('rv_tchange').onclick = () => { F.teacher = ''; paintTeachers(); $('rv_tq').focus(); };
-    }
-    const q = $('rv_tq').value.trim();
-    const list = F.teachers.filter(t => !q || (t.name + ' ' + t.subj).includes(q));
-    $('rv_tlist').innerHTML = list.map(t => `<button type="button" class="rv-t" data-id="${esc(t.id)}"><img src="${esc(tImg(t))}" alt="" loading="lazy"><span><b>${esc(t.name)}</b>${t.subj ? `<i>${esc(t.subj)}</i>` : ''}</span></button>`).join('') || `<div class="tiny muted">${F.teachers.length ? 'مفيش مدرس بالاسم ده' : 'مفيش مدرسين متاحين حالياً'}</div>`;
-    $('rv_tlist').querySelectorAll('.rv-t').forEach(b => b.onclick = () => { F.teacher = b.dataset.id; paintTeachers(); hideErr(); });
+    sel.innerHTML = `<option value="">${F.teachers.length ? '— اختار المدرس من القائمة —' : 'مفيش مدرسين متاحين حالياً'}</option>` + F.teachers.map(t => `<option value="${esc(t.id)}" ${t.id === F.teacher ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+    sel.classList.toggle('hidden', F.fixed && !!cur);
+    $('rv_tsel').classList.toggle('hidden', !cur);
+    if (cur) $('rv_tsel').innerHTML = `<img src="${esc(tImg(cur))}" alt=""><div><b>${esc(cur.name)}</b>${cur.subj ? `<div class="small muted">${esc(cur.subj)}</div>` : ''}</div>`;
   }
-  $('rv_tq').oninput = paintTeachers;
+  $('tr_tsel').onchange = () => { F.teacher = $('tr_tsel').value; paintTeachers(); hideErr(); };
 
   /* ---------- النجوم ---------- */
   const starBtns = [...document.querySelectorAll('#rv_stars button')];
@@ -64,16 +61,14 @@
   $('rv_stars').onmouseleave = () => paintStars(F.stars);
   $('tr_body').oninput = () => { $('tr_count').textContent = $('tr_body').value.length; };
 
-  /* ---------- الاسم: من غير اسم / باسمي ---------- */
-  const nameBtns = [...document.querySelectorAll('.tr-name-opts button')];
+  /* ---------- الاسم: باسمي (الأساسي) – أو "قيّم من غير اسم" ---------- */
   function setNamed(on) {
-    F.named = on;
-    nameBtns.forEach(b => { const s = (b.dataset.v === '1') === on; b.classList.toggle('on', s); b.setAttribute('aria-checked', s); });
-    $('tr_name').classList.toggle('hidden', !on); $('tr_name').classList.remove('bad-field');
+    F.named = on; $('tr_anon').checked = !on;
+    $('tr_name').classList.toggle('hidden', !on); $('tr_name_l').classList.toggle('hidden', !on); $('tr_name').classList.remove('bad-field');
+    $('tr_anon_box').classList.toggle('on', !on);
     $('tr_note').textContent = on ? 'التقييم بيوصل لإدارة الأكاديمية، وبعد المراجعة ممكن يظهر على الموقع باسمك.' : 'من غير اسم: مش بنحفظ اسمك خالص – لا المدرس ولا الإدارة هيعرفوا مين اللي قيّم. والتقييم ما بيظهرش على الموقع غير بعد المراجعة.';
-    if (on) $('tr_name').focus();
   }
-  nameBtns.forEach(b => b.onclick = () => setNamed(b.dataset.v === '1'));
+  $('tr_anon').onchange = () => { setNamed(!$('tr_anon').checked); hideErr(); };
   $('tr_name').addEventListener('input', () => $('tr_name').classList.remove('bad-field'));
 
   function showErr(code) { const e = $('tr_err'); e.textContent = ERR[code] || code; e.classList.remove('hidden'); }
@@ -95,7 +90,7 @@
   $('tr_form').onsubmit = async e => {
     e.preventDefault(); if (F.busy) return; hideErr();
     const v = { teacher: F.teacher, stars: F.stars, body: $('tr_body').value.trim(), named: F.named, name: F.named ? $('tr_name').value.replace(/\s+/g, ' ').trim() : null, hp: $('tr_hp').value };
-    if (!v.teacher) { showErr('TEACHER'); $('rv_tq').focus(); return; }
+    if (!v.teacher) { showErr('TEACHER'); $('tr_tsel').focus(); return; }
     if (!v.stars) { showErr('STARS'); starBtns[0].focus(); return; }
     if (v.named && v.name.length < 2) { showErr('NAME'); $('tr_name').classList.add('bad-field'); $('tr_name').focus(); return; }
     F.busy = true; const btn = $('tr_send'); btn.disabled = true; btn.textContent = 'جاري الإرسال…';
@@ -115,6 +110,6 @@
     $('tr_done').classList.add('hidden'); $('tr_form_card').classList.remove('hidden'); paintTeachers();
   };
 
-  setNamed(false);
+  setNamed(true);
   loadTeachers();
 })();
