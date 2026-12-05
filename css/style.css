@@ -56,7 +56,7 @@ textarea.input{min-height:80px;resize:vertical}
 .hdr{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
 .hdr-in{display:flex;align-items:center;gap:14px;padding:8px 20px;min-height:66px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer}
-.brand img{height:48px;width:auto;border-radius:8px}
+.brand img{height:48px;width:auto;object-fit:contain}
 .brand .bt{display:flex;flex-direction:column;line-height:1.05}
 .brand .bt b{font-family:'Montserrat',sans-serif;font-weight:800;letter-spacing:1.5px;color:var(--link);font-size:17px}
 .brand .bt i{font-style:normal;font-family:'Montserrat',sans-serif;font-weight:700;letter-spacing:3px;color:var(--gold);font-size:11px}
@@ -273,7 +273,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .auth .art .feats b{display:block;color:var(--gold-2);font-size:14px}
 .auth .frm{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--surface)}
 .auth .box{width:100%;max-width:420px}
-.auth .logo-full{width:150px;display:block;margin:0 auto 8px;border-radius:12px}
+.auth .logo-full{width:160px;display:block;margin:0 auto 8px}
 .social{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .social button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px;cursor:pointer;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
 .social button:hover{background:var(--bg)}
@@ -735,3 +735,6 @@ html[data-theme=dark] .sl-a:hover{color:#06173F;background:var(--gold)}
 html[data-theme=dark] .sl-share{color:#C9D7FF}
 .img-field .pick{cursor:pointer;transition:.15s}
 .img-field .pick:hover{border-color:var(--gold)!important;color:#A67812;box-shadow:0 0 0 3px var(--gold-soft)}
+/* اللوجو المتأقلم مع الوضع الفاتح/الليلي */
+html:not([data-theme=dark]) img.th-d{display:none!important}
+html[data-theme=dark] img.th-l{display:none!important}

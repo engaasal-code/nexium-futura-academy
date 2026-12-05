@@ -120,7 +120,9 @@ function onHash() {
 function openPage(slug) { location.hash = 'page-' + slug; }
 
 /* ---------- logo ---------- */
-const brandHTML = (sub) => `<div class="brand" onclick="${APP.portal === 'student' ? "go('home')" : "go('home')"}"><img src="${LOGO_EMBLEM}" alt="NEXIUM"><div class="bt"><b>NEXIUM</b><i>FUTURA ACADEMY</i>${sub ? `<span class="tiny muted" style="letter-spacing:0;margin-top:3px">${sub}</span>` : ''}</div></div>`;
+// اللوجو المتأقلم: mode='auto' بيعرض النسخة المناسبة للوضع الحالي، و'dark' للأماكن اللي خلفيتها كحلي دايماً
+const logoImg = (kind = 'full', cls = '', style = '', mode = 'auto') => { const L1 = kind === 'emblem' ? EMBLEM_LIGHT : LOGO_LIGHT, D1 = kind === 'emblem' ? EMBLEM_DARK : LOGO_DARK; const a = `alt="NEXIUM FUTURA ACADEMY"${style ? ` style="${style}"` : ''}`; return mode === 'dark' ? `<img class="${cls}" src="${D1}" ${a}>` : `<img class="th-l ${cls}" src="${L1}" ${a}><img class="th-d ${cls}" src="${D1}" ${a}>`; };
+const brandHTML = (sub) => `<div class="brand" onclick="${APP.portal === 'student' ? "go('home')" : "go('home')"}">${logoImg('emblem')}<div class="bt"><b>NEXIUM</b><i>FUTURA ACADEMY</i>${sub ? `<span class="tiny muted" style="letter-spacing:0;margin-top:3px">${sub}</span>` : ''}</div></div>`;
 
 /* ---------- header / sidebar ---------- */
 function headerHTML(u) {
@@ -205,7 +207,7 @@ function footerHTML() {
     <div style="max-width:1150px;margin:0 auto;padding:40px 24px 18px;display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:30px" class="foot-grid">
       <div><h3 style="color:var(--gold-2);margin-bottom:14px">${L('روابط مهمة', 'Useful links')}</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px">${pages.map(p => `<a style="color:#E4E9F6;text-decoration:none;cursor:pointer;font-size:13.5px" onclick="openPage('${p.slug}')">• ${esc(p.title[LANG] || p.title.ar)}</a>`).join('') || `<span class="small">${L('لا توجد صفحات منشورة', 'No published pages')}</span>`}</div></div>
-      <div style="text-align:center"><img src="${LOGO_FULL}" alt="NEXIUM FUTURA ACADEMY" style="width:110px;border-radius:14px;background:#fff;padding:4px"><p style="font-size:13.5px;line-height:1.8;margin:12px auto 0;max-width:420px">${esc(D.footerAbout[LANG] || '')}</p></div>
+      <div style="text-align:center">${logoImg('full', '', 'width:130px', 'dark')}<p style="font-size:13.5px;line-height:1.8;margin:12px auto 0;max-width:420px">${esc(D.footerAbout[LANG] || '')}</p></div>
       <div><h3 style="color:var(--gold-2);margin-bottom:14px">${L('طرق الدفع', 'Payment methods')}</h3><div class="chips">${methods.map(m => payBadge(m)).join('')}</div>${typeof HOME === 'function' && safeImg(HOME().payLogos) ? `<div class="pay-logos"><img src="${esc(safeImg(HOME().payLogos))}" alt="${L('وسائل الدفع', 'Payment methods')}" loading="lazy"></div>` : ''}
         <h3 style="color:var(--gold-2);margin:18px 0 10px">${L('الدعم', 'Support')}</h3><div class="small">${L('من السبت للخميس 9 ص – 11 م', 'Sat–Thu 9 AM – 11 PM')}</div></div>
     </div>
@@ -254,7 +256,7 @@ function authMissingMsg(list) { return L('من فضلك راجع الخانات 
 function authHTML() {
   const P = APP.portal;
   if (P === 'student' && !APP.showAuth && typeof landingHTML === 'function') return landingHTML();
-  const art = `<div class="art"><div class="lp-bgfx" aria-hidden="true"></div><div><img src="${LOGO_FULL}" style="width:120px;border-radius:16px;background:#fff;padding:4px" alt="logo">
+  const art = `<div class="art"><div class="lp-bgfx" aria-hidden="true"></div><div>${logoImg('full', '', 'width:140px', 'dark')}
     <h1>${P === 'student' ? L('تعليم بلا حدود،<br><em>لكل المراحل والمواد</em>', 'Learning without limits,<br><em>every stage, every subject</em>') : P === 'teacher' ? L('بوابة <em>المدرس</em>', 'Teacher <em>portal</em>') : L('لوحة <em>الإدارة</em>', 'Admin <em>panel</em>')}</h1>
     <p>${P === 'student' ? L('حصص مباشرة مع أفضل المدرسين من KG حتى الثانوية، ومتابعة كاملة لولي الأمر: الحضور، الواجبات، التقييم والشهادات.', 'Live sessions with top teachers from KG to secondary, and full parent follow-up: attendance, homework, evaluation and certificates.') : P === 'teacher' ? L('نظّم مواعيدك، سجّل الحضور، صحّح الواجبات وقيّم طلابك من مكان واحد.', 'Manage your times, attendance, homework and evaluations in one place.') : L('تحكم كامل في الصلاحيات، المدرسين، الطلاب، المدفوعات وصافي الربح.', 'Full control over permissions, teachers, students, payments and net profit.')}</p>
     <div class="art-img">${D.social && safeImg(D.social.authImage) ? `<img src="${esc(safeImg(D.social.authImage))}" alt="">` : AUTH_ART}</div>
@@ -294,7 +296,7 @@ function authHTML() {
     <button class="btn sm ${P === 'teacher' ? '' : 'ghost'}" onclick="switchPortal('teacher')">${L('المدرس', 'Teacher')} <span class="num tiny">#teacher</span></button>
     <button class="btn sm ${P === 'admin' ? '' : 'ghost'}" onclick="switchPortal('admin')">${L('الإدارة', 'Admin')} <span class="num tiny">#admin</span></button></div>`;
   return `<div class="auth">${art}<div class="frm"><div class="box"><div class="row between" style="margin-bottom:6px">${P === 'student' ? `<button class="btn sm ghost" onclick="APP.showAuth=false;render();window.scrollTo(0,0)">${LANG === 'ar' ? '→' : '←'} ${L('الصفحة الرئيسية', 'Home page')}</button>` : '<span></span>'}<div class="row" style="gap:6px">${themeBtn()}<button class="btn sm ghost" onclick="setLang('${LANG === 'ar' ? 'en' : 'ar'}')">${icon('globe')} ${LANG === 'ar' ? 'English' : 'العربية'}</button></div></div>
-    <img src="${LOGO_FULL}" class="logo-full" alt="logo">${form}${portals}</div></div></div>${P === 'student' ? footerHTML() : ''}${waBtn()}`;
+    ${logoImg('full', 'logo-full')}${form}${portals}</div></div></div>${P === 'student' ? footerHTML() : ''}${waBtn()}`;
 }
 const socialProviders = () => IS_LIVE ? (typeof SOCIAL_LOGIN !== 'undefined' ? SOCIAL_LOGIN : []) : ['google', 'facebook', 'apple'];
 const PROVIDER_NAME = { google: 'Google', facebook: 'Facebook', apple: 'Apple' };

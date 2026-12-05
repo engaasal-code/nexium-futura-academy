@@ -10,6 +10,11 @@
    ===================================================================== */
 const LOGO_FULL = 'assets/logo.jpg';      // اللوجو الكامل (صفحة الدخول والفوتر)
 const LOGO_EMBLEM = 'assets/emblem.jpg';  // الشعار الصغير (الهيدر)
+// نسخ شفافة (من غير مربع أبيض) بتتبدّل تلقائياً مع الوضع الفاتح/الليلي
+const LOGO_LIGHT = 'assets/logo-light.webp';     // اللوجو الكامل للخلفيات الفاتحة
+const LOGO_DARK = 'assets/logo-dark.webp';       // اللوجو الكامل للخلفيات الغامقة (الكتابة فاتحة)
+const EMBLEM_LIGHT = 'assets/emblem-light.webp'; // الشعار الصغير – فاتح
+const EMBLEM_DARK = 'assets/emblem-dark.webp';   // الشعار الصغير – غامق
 
 const SUPABASE_URL = 'https://nvqrirctdfkcykkiokpb.supabase.co';       // مثال: 'https://abcdefgh.supabase.co'
 const SUPABASE_ANON_KEY = 'sb_publishable_Zf9Uva_toRaDp9HTT3TDhQ_cauXTWqY';  // مثال: 'eyJhbGciOiJIUzI1NiIsInR5cCI6...'
