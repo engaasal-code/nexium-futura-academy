@@ -6,6 +6,8 @@ function render() {
   const root = $('#app');
   if (IS_LIVE && !LIVE.ready) { root.innerHTML = `<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">${logoImg('full', '', 'width:140px')}<div class="muted">${L('جاري التحميل…', 'Loading…')}</div></div>`; return; }
   if (APP.publicPage) { root.innerHTML = renderPublicPage(APP.publicPage); return; }
+  // #login = يفتح شاشة دخول الطالب/ولي الأمر على طول (من لوحة الشركات)
+  if (location.hash === '#login' && APP.portal === 'student' && !currentUser()) APP.showAuth = true;
   // #site = الصفحة الرئيسية للزوار دايماً (زرار "زيارة الموقع" في الإدارة)
   if (location.hash === '#site' && APP.portal === 'student' && !APP.showAuth && typeof landingHTML === 'function') { root.innerHTML = landingHTML(); return; }
   const u = currentUser();

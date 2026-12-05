@@ -738,3 +738,5 @@ html[data-theme=dark] .sl-share{color:#C9D7FF}
 /* اللوجو المتأقلم مع الوضع الفاتح/الليلي */
 html:not([data-theme=dark]) img.th-d{display:none!important}
 html[data-theme=dark] img.th-l{display:none!important}
+.sl-hub{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:30px;border:1px dashed var(--line);color:var(--muted);text-decoration:none;font-size:13px;font-weight:600}
+.sl-hub:hover{border-color:var(--gold);color:var(--heading)}
