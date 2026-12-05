@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>شاركنا رأيك – NEXIUM FUTURA ACADEMY</title>
+  <meta name="description" content="قيّم تجربتك مع NEXIUM FUTURA ACADEMY أو اسألنا أي سؤال – من غير تسجيل دخول">
+  <!-- صفحة التقييم الخارجية: ولي الأمر بيكتب رأيه من غير تسجيل، والرأي مش بيظهر غير بعد موافقة الإدارة -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0B2463">
+  <meta property="og:title" content="شاركنا رأيك – NEXIUM FUTURA ACADEMY">
+  <meta property="og:description" content="رأيك يهمنا – قيّم تجربتك مع الأكاديمية في دقيقة">
+  <script>try{if(localStorage.getItem('nexium_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+  <link rel="icon" href="assets/emblem.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261205h">
+  <link rel="stylesheet" href="css/review.css?v=20261205h">
+</head>
+<body class="rv-body">
+  <main class="rv-wrap">
+    <header class="rv-head">
+      <a href="index.html#site" class="rv-logo" aria-label="NEXIUM FUTURA ACADEMY">
+        <img class="th-l" src="assets/logo-light.webp" alt="NEXIUM FUTURA ACADEMY">
+        <img class="th-d" src="assets/logo-dark.webp" alt="">
+      </a>
+      <h1 id="rv_title">شاركنا رأيك</h1>
+      <p class="muted" id="rv_sub">رأيك بيفرق معانا وبيساعد أولياء أمور تانيين يختاروا. مش محتاج تسجّل دخول.</p>
+    </header>
+
+    <section class="card rv-card" id="rv_form_card">
+      <div class="rv-seg" role="tablist">
+        <button type="button" class="on" data-kind="review" role="tab" aria-selected="true">⭐ تقييم</button>
+        <button type="button" data-kind="question" role="tab" aria-selected="false">❓ عندي سؤال</button>
+      </div>
+
+      <form id="rv_form" novalidate autocomplete="on">
+        <div class="field">
+          <label for="rv_parent">اسم ولي الأمر <b class="req"></b></label>
+          <input class="input" id="rv_parent" name="parent" maxlength="60" autocomplete="name" placeholder="مثلاً: أم يوسف أو خالد العتيبي" required>
+        </div>
+
+        <div class="field">
+          <label>صلة القرابة</label>
+          <div class="rv-chips" id="rv_rel">
+            <button type="button" data-v="father">👨 الأب</button>
+            <button type="button" data-v="mother">👩 الأم</button>
+            <button type="button" data-v="other">ولي أمر</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rv_student">اسم الطالب / الطالبة <b class="req" id="rv_student_req"></b></label>
+          <input class="input" id="rv_student" name="student" maxlength="60" placeholder="اسم ابنك أو بنتك">
+          <div class="tiny muted">🔒 اسم الطالب بيظهر لإدارة الأكاديمية بس – مش بيتنشر على الموقع.</div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="rv_stage">المرحلة</label>
+            <select class="input" id="rv_stage"><option value="">اختار</option></select>
+          </div>
+          <div class="field">
+            <label for="rv_grade">الصف</label>
+            <select class="input" id="rv_grade" disabled><option value="">—</option></select>
+          </div>
+        </div>
+
+        <div class="field" id="rv_stars_field">
+          <label>تقييمك للأكاديمية <b class="req"></b></label>
+          <div class="rv-stars" id="rv_stars" role="radiogroup" aria-label="التقييم">
+            <button type="button" data-v="1" aria-label="1">★</button><button type="button" data-v="2" aria-label="2">★</button><button type="button" data-v="3" aria-label="3">★</button><button type="button" data-v="4" aria-label="4">★</button><button type="button" data-v="5" aria-label="5">★</button>
+            <span class="rv-stars-l" id="rv_stars_l"></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rv_body" id="rv_body_l">رأيك في الأكاديمية <b class="req"></b></label>
+          <textarea class="input" id="rv_body" rows="5" maxlength="800" placeholder="إيه اللي عجبك؟ المدرس، المواعيد، المتابعة، مستوى ابنك…"></textarea>
+          <div class="tiny muted rv-count"><span id="rv_count">0</span> / 800</div>
+        </div>
+
+        <!-- فخ للبرامج الآلية (مخفي عن البشر) -->
+        <div class="rv-hp" aria-hidden="true"><label>Website <input id="rv_hp" tabindex="-1" autocomplete="off"></label></div>
+
+        <label class="rv-consent"><input type="checkbox" id="rv_ok" checked> <span id="rv_ok_l">أوافق إن رأيي يظهر على موقع الأكاديمية باسمي.</span></label>
+
+        <div class="notice bad hidden" id="rv_err"></div>
+        <button class="btn gold block rv-send" type="submit" id="rv_send">إرسال</button>
+        <p class="tiny muted rv-note">كل الآراء بتتراجع من إدارة الأكاديمية قبل ما تظهر على الموقع.</p>
+      </form>
+    </section>
+
+    <section class="card rv-card rv-done hidden" id="rv_done">
+      <div class="rv-check">✓</div>
+      <h2 id="rv_done_t">شكراً لك!</h2>
+      <p class="muted" id="rv_done_p">رأيك وصل لإدارة الأكاديمية، وهيظهر على الموقع بعد المراجعة.</p>
+      <div class="rv-done-acts">
+        <a class="btn" href="index.html#site">زيارة موقع الأكاديمية</a>
+        <button class="btn ghost" type="button" id="rv_again">إرسال رأي أو سؤال تاني</button>
+      </div>
+    </section>
+
+    <footer class="rv-foot tiny muted">© <span id="rv_y"></span> NEXIUM FUTURA ACADEMY</footer>
+  </main>
+
+  <script src="js/vendor/supabase-2.119.2.js"></script>
+  <script src="js/config.js?v=20261205h"></script>
+  <script src="js/review-page.js?v=20261205h"></script>
+</body>
+</html>

@@ -81,6 +81,8 @@ async function liveLoad() {
   N.home = homeMerge(N.home); Object.defineProperty(N.home, '__m', { value: true, enumerable: false });
   if (LIVE.profile?.role === 'ceo') { const rr = await sb.rpc('list_reset_requests'); N.resets = Array.isArray(rr.data) ? rr.data : []; } else N.resets = [];
   if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role)) { const vs = await sb.rpc('visit_stats'); N.visits = Array.isArray(vs.data) ? vs.data : null; }
+  N.pubReviews = await prLoadPublic(sb);
+  if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role)) N.parentReviews = await prLoadAdmin(sb);   // كل الآراء للمراجعة (null = لسه ماتشغّلش ملف parent_reviews.sql)
   D = N; takeSnapshot();
 }
 function takeSnapshot() {
@@ -179,6 +181,7 @@ async function loadPublic() {
   SETTING_KEYS.forEach(k => { D[k] = map[k] !== undefined ? map[k] : defaults[k]; });
   D.home = homeMerge(D.home); Object.defineProperty(D.home, '__m', { value: true, enumerable: false });
   const pt = await sb.rpc('public_teachers'); D.pubTeachers = Array.isArray(pt.data) ? pt.data : [];
+  D.pubReviews = await prLoadPublic(sb);   // آراء وأسئلة أولياء الأمور المنشورة (js/reviews.js)
 }
 async function afterSignIn() {
   const sb = LIVE.sb; const { data: { user } } = await sb.auth.getUser(); if (!user) { LIVE.ready = true; return render(); }

@@ -103,7 +103,7 @@ const PERM_GROUPS = [
     ['fin.methods', 'التحكم في طرق الدفع', 'Manage payment methods'], ['fin.withdraw', 'تسجيل انسحاب طالب', 'Record withdrawal']] },
   { ar: 'المحتوى', en: 'Content', items: [
     ['cnt.subjects', 'إظهار / إخفاء المواد', 'Show / hide subjects'], ['cnt.summer', 'إدارة كورسات الصيف', 'Manage summer courses'],
-    ['cnt.pages', 'إدارة الصفحات التعريفية ونشرها', 'Manage & publish site pages'], ['cnt.home', 'تعديل واجهة الموقع (الصور والنصوص)', 'Edit the homepage (images & text)'], ['cnt.social', 'تعديل روابط السوشيال وبيانات التواصل', 'Edit social links & contact info']] },
+    ['cnt.pages', 'إدارة الصفحات التعريفية ونشرها', 'Manage & publish site pages'], ['cnt.home', 'تعديل واجهة الموقع (الصور والنصوص)', 'Edit the homepage (images & text)'], ['cnt.social', 'تعديل روابط السوشيال وبيانات التواصل', 'Edit social links & contact info'], ['cnt.reviews', 'مراجعة ونشر آراء وأسئلة أولياء الأمور والرد عليها', 'Review, publish & reply to parent reviews and questions']] },
   { ar: 'التواصل', en: 'Communication', items: [
     ['com.chat', 'المحادثة مع أولياء الأمور', 'Chat with parents'], ['com.monitor', 'مراقبة كل المحادثات', 'Monitor all chats'], ['com.emails', 'عرض سجل الإيميلات', 'View email log']] },
   { ar: 'النظام', en: 'System', items: [
