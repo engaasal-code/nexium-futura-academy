@@ -775,3 +775,5 @@ html[data-theme=dark] img.th-l{display:none!important}
 @media (max-width:760px){.pr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-link-acts{min-width:0;width:100%}}
 .pr-tlink{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
 .pr-tpill{cursor:pointer}.pr-tpill b{font-weight:700}
+.pr-anon{border-radius:50%;background:var(--navy-soft);display:flex;align-items:center;justify-content:center;font-size:20px}
+.pr-name.anon{color:var(--muted)}

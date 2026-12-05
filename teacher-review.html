@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>قيّم المدرس – NEXIUM FUTURA ACADEMY</title>
+  <meta name="description" content="قيّم مدرس ابنك في NEXIUM FUTURA ACADEMY – تقييم سرّي، من غير بيانات الطالب، وتختار تظهر باسمك أو لا">
+  <!-- تقييم المدرسين (سرّي): من غير أي بيانات عن الطالب – نجوم + رأي، وولي الأمر بيختار يظهر باسمه أو من غير اسم -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B2463">
+  <meta property="og:title" content="قيّم المدرس – NEXIUM FUTURA ACADEMY">
+  <meta property="og:description" content="تقييم سرّي في دقيقة – من غير تسجيل ومن غير بيانات الطالب">
+  <script>try{if(localStorage.getItem('nexium_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+  <link rel="icon" href="assets/emblem.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261205j">
+  <link rel="stylesheet" href="css/review.css?v=20261205j">
+</head>
+<body class="rv-body">
+  <main class="rv-wrap">
+    <header class="rv-head">
+      <a href="index.html#site" class="rv-logo" aria-label="NEXIUM FUTURA ACADEMY">
+        <img class="th-l" src="assets/logo-light.webp" alt="NEXIUM FUTURA ACADEMY">
+        <img class="th-d" src="assets/logo-dark.webp" alt="">
+      </a>
+      <h1 id="tr_title">قيّم المدرس</h1>
+      <p class="muted">رأيك بيساعدنا نحافظ على مستوى المدرسين. مش محتاج تسجّل دخول.</p>
+    </header>
+
+    <section class="card rv-card" id="tr_form_card">
+      <div class="tr-secret">🔒 <div><b>تقييم سرّي</b><span>مش بنسأل عن أي بيانات للطالب، وانت تختار تظهر باسمك أو من غير اسم.</span></div></div>
+
+      <form id="tr_form" novalidate autocomplete="off">
+        <div class="field" id="tr_teacher_field">
+          <label>المدرس <b class="req"></b></label>
+          <div class="rv-tsel hidden" id="rv_tsel"></div>
+          <div id="rv_tpick">
+            <input class="input" id="rv_tq" placeholder="🔍 ابحث باسم المدرس أو المادة">
+            <div class="rv-tlist" id="rv_tlist"><div class="tiny muted">جاري تحميل المدرسين…</div></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>تقييمك للمدرس <b class="req"></b></label>
+          <div class="rv-stars" id="rv_stars" role="radiogroup" aria-label="التقييم">
+            <button type="button" data-v="1" aria-label="1">★</button><button type="button" data-v="2" aria-label="2">★</button><button type="button" data-v="3" aria-label="3">★</button><button type="button" data-v="4" aria-label="4">★</button><button type="button" data-v="5" aria-label="5">★</button>
+            <span class="rv-stars-l" id="rv_stars_l"></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tr_body">رأيك في المدرس <span class="muted">(اختياري)</span></label>
+          <textarea class="input" id="tr_body" rows="5" maxlength="800" placeholder="شرحه، صبره، التزامه بالمواعيد، المتابعة… أو أي ملاحظة أو شكوى عايز الإدارة تعرفها"></textarea>
+          <div class="tiny muted rv-count"><span id="tr_count">0</span> / 800</div>
+        </div>
+
+        <div class="field">
+          <label>اسمك</label>
+          <div class="tr-name-opts" role="radiogroup">
+            <button type="button" class="on" data-v="0" role="radio" aria-checked="true"><b>🔒 من غير اسم</b><span>محدش هيعرف مين اللي قيّم</span></button>
+            <button type="button" data-v="1" role="radio" aria-checked="false"><b>👤 باسمي</b><span>اسمك يظهر مع التقييم</span></button>
+          </div>
+          <input class="input hidden" id="tr_name" maxlength="60" placeholder="اكتب اسمك (مثلاً: أم يوسف)" autocomplete="name" style="margin-top:10px">
+        </div>
+
+        <!-- فخ للبرامج الآلية (مخفي عن البشر) -->
+        <div class="rv-hp" aria-hidden="true"><label>Website <input id="tr_hp" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="notice bad hidden" id="tr_err"></div>
+        <button class="btn gold block rv-send" type="submit" id="tr_send">إرسال التقييم</button>
+        <p class="tiny muted rv-note" id="tr_note">التقييم بيوصل لإدارة الأكاديمية، وما بيظهرش على الموقع غير بعد المراجعة.</p>
+      </form>
+    </section>
+
+    <section class="card rv-card rv-done hidden" id="tr_done">
+      <div class="rv-check">✓</div>
+      <h2 id="tr_done_t">شكراً لك! 💛</h2>
+      <p class="muted" id="tr_done_p">تقييمك وصل لإدارة الأكاديمية.</p>
+      <div class="rv-done-acts">
+        <a class="btn" href="index.html#site">زيارة موقع الأكاديمية</a>
+        <button class="btn ghost" type="button" id="tr_again">تقييم مدرس تاني</button>
+      </div>
+    </section>
+
+    <footer class="rv-foot tiny muted">© <span id="tr_y"></span> NEXIUM FUTURA ACADEMY</footer>
+  </main>
+
+  <script src="js/vendor/supabase-2.119.2.js"></script>
+  <script src="js/config.js?v=20261205j"></script>
+  <script src="js/teacher-review-page.js?v=20261205j"></script>
+</body>
+</html>

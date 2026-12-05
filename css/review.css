@@ -52,3 +52,11 @@
 .rv-tsel{display:flex;align-items:center;gap:12px;border:1.5px solid var(--navy-2);background:var(--navy-soft);border-radius:14px;padding:10px 12px}
 .rv-tsel>div{flex:1;min-width:0}.rv-tsel img{width:52px;height:52px}
 @media (max-width:420px){.rv-tlist{grid-template-columns:1fr}}
+
+/* صفحة تقييم المدرسين (teacher-review.html) */
+.tr-secret{display:flex;gap:10px;align-items:flex-start;background:var(--navy-soft);border-radius:12px;padding:11px 14px;margin-bottom:18px;font-size:18px}
+.tr-secret div{display:flex;flex-direction:column;font-size:13px;line-height:1.7}.tr-secret b{color:var(--link);font-size:14px}.tr-secret span{color:var(--muted)}
+.tr-name-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tr-name-opts button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:start;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--text)}
+.tr-name-opts button b{font-size:14px}.tr-name-opts button span{font-size:11.5px;color:var(--muted)}
+.tr-name-opts button.on{border-color:var(--navy-2);background:var(--navy-soft)}.tr-name-opts button.on b{color:var(--link)}
