@@ -12,7 +12,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const safeUrl = u => { try { const x = new URL(String(u || '').trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
-const safeImgUrl = u => { const s = String(u || '').trim(); if (/^assets\/[\w./-]+$/.test(s)) return s; return safeUrl(s); };
+const safeImgUrl = u => { const s = String(u || '').trim(); if (/^assets\/[\w./-]+$/.test(s)) return s; if (/^data:image\/(png|webp|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length < 400000) return s; return safeUrl(s); };
 const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
 const LIVE_OK = typeof supabase !== 'undefined' && typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL && SUPABASE_ANON_KEY;
 const sb = LIVE_OK ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } }) : null;
@@ -64,6 +64,16 @@ const defaults = () => ({
     ],
   }],
 });
+// شركات بتتضاف تلقائياً للوحة لو مش موجودة (ولو حذفتها مش بترجع تاني)
+const SEEDS = [
+  { id: 'nexora360', name: 'NEXORA 360', desc: 'Marketing • Media • AI Solutions', color: '#2F6FDB', logo: 'https://engaasal-code.github.io/nexora-360/assets/logo.png',
+    links: [
+      { label: 'الموقع (الصفحة الرئيسية)', url: 'https://engaasal-code.github.io/nexora-360/', icon: 'globe' },
+      { label: 'لوحة الإدارة', url: 'https://engaasal-code.github.io/nexora-360/#admin', icon: 'shield' },
+      { label: 'صفحة العملاء', url: 'https://engaasal-code.github.io/nexora-360/#clients', icon: 'users' },
+    ] },
+];
+function applySeeds(d) { let changed = false; d.removedSeeds = d.removedSeeds || []; SEEDS.forEach(x => { if (!d.companies.some(c => c.id === x.id) && !d.removedSeeds.includes(x.id)) { d.companies.push(JSON.parse(JSON.stringify(x))); changed = true; } }); return changed; }
 const S = { user: null, data: null, mode: 'live', q: '', saving: false, err: '' };
 
 /* ---------- أدوات الواجهة ---------- */
@@ -131,6 +141,7 @@ async function loadData() {
     else { S.mode = 'live'; S.data = data && data.data && Array.isArray(data.data.companies) ? data.data : null; if (!S.data) { const loc = readLocal(); S.data = loc || defaults(); await save(true); } }
   }
   if (S.mode === 'local') S.data = readLocal() || defaults();
+  if (applySeeds(S.data)) await save(true);
   render();
 }
 async function save(silent) {
@@ -183,7 +194,10 @@ function drawEditor() {
   modal(ED.isNew ? 'إضافة شركة' : 'تعديل الشركة', `
     <div class="row2"><div class="field"><label>اسم الشركة *</label><input class="input" data-ed="name" value="${esc(c.name)}" placeholder="مثلاً: شركة التسويق"></div>
       <div class="field"><label>وصف قصير</label><input class="input" data-ed="desc" value="${esc(c.desc)}" placeholder="مثلاً: وكالة تسويق رقمي"></div></div>
-    <div class="row2"><div class="field"><label>لينك اللوجو (اختياري)</label><input class="input" data-ed="logo" dir="ltr" value="${esc(c.logo)}" placeholder="https://…/logo.png"></div>
+    <div class="field"><label>لوجو الشركة</label><div class="logo-ed">
+      ${logoSlot(c, 'logo', 'اللوجو')}${logoSlot(c, 'logoDark', 'نسخة الوضع الليلي (اختياري)')}</div>
+      <div class="tiny muted" style="margin-top:6px">ارفع صورة من جهازك (PNG بخلفية شفافة أحسن)، أو الصق لينك صورة.</div></div>
+    <div class="row2"><div class="field"><label>أو لينك اللوجو</label><input class="input" data-ed="logo" dir="ltr" value="${esc(/^data:/.test(c.logo || '') ? '' : c.logo)}" placeholder="https://…/logo.png"></div>
       <div class="field"><label>لون الشركة (لو مفيش لوجو)</label><div class="colors">${COLORS.map(x => `<button type="button" class="${c.color === x ? 'on' : ''}" style="background:${x}" data-act="color" data-c="${x}" aria-label="${x}"></button>`).join('')}</div></div></div>
     <label style="margin-top:4px">صفحات الشركة</label>
     <div class="tiny muted" style="margin:-2px 0 10px">اسم الصفحة · اللينك الكامل (يبدأ بـ https://) · نوع الأيقونة</div>
@@ -191,15 +205,34 @@ function drawEditor() {
     <button type="button" class="btn ghost sm" data-act="addlink">${icon('plus', 16)} إضافة صفحة</button>`,
     `${ED.isNew ? '' : `<button class="btn bad" data-act="delco" style="margin-inline-end:auto">${icon('trash', 16)} حذف الشركة</button>`}<button class="btn ghost" data-act="close">إلغاء</button><button class="btn gold" data-act="saveco">حفظ</button>`);
 }
+function logoSlot(c, f, t) {
+  const u = safeImgUrl(c[f]);
+  return `<div class="lslot ${f === 'logoDark' ? 'dk' : ''}"><div class="lprev">${u ? `<img src="${esc(u)}" alt="">` : `<span>${icon('plus', 20)}</span>`}</div><div class="lmeta"><b>${t}</b><div class="lbtns"><button type="button" class="btn ghost sm" data-act="uplogo" data-f="${f}">${u ? 'تغيير' : 'رفع صورة'}</button>${u ? `<button type="button" class="ib sm" data-act="rmlogo" data-f="${f}" title="إزالة">${icon('trash', 14)}</button>` : ''}</div></div></div>`;
+}
+function pickLogo(f) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp,image/svg+xml,image/gif';
+  inp.onchange = async () => {
+    const file = inp.files[0]; if (!file) return; if (file.size > 8 * 1024 * 1024) return toast('الصورة أكبر من 8 ميجا', 'bad');
+    try {
+      const url = URL.createObjectURL(file); const img = new Image(); img.src = url; await img.decode();
+      const max = 256, r = Math.min(1, max / Math.max(img.naturalWidth || max, img.naturalHeight || max));
+      const w = Math.max(1, Math.round((img.naturalWidth || max) * r)), h = Math.max(1, Math.round((img.naturalHeight || max) * r));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      let d = cv.toDataURL('image/webp', 0.9); if (!/^data:image\/webp/.test(d)) d = cv.toDataURL('image/png');
+      readEditor(); ED.c[f] = d; drawEditor(); toast('تمت إضافة اللوجو – اضغط حفظ', 'ok');
+    } catch (e) { console.error(e); toast('تعذّر قراءة الصورة', 'bad'); }
+  };
+  inp.click();
+}
 function readEditor() {
-  document.querySelectorAll('[data-ed]').forEach(i => ED.c[i.dataset.ed] = i.value.trim());
+  document.querySelectorAll('[data-ed]').forEach(i => { const v = i.value.trim(); if (i.dataset.ed === 'logo' && !v && /^data:/.test(ED.c.logo || '')) return; ED.c[i.dataset.ed] = v; });
   document.querySelectorAll('[data-lk]').forEach(i => { const l = ED.c.links[+i.dataset.lk]; if (l) l[i.dataset.f] = i.value.trim(); });
 }
 async function saveCompany() {
   readEditor(); const c = ED.c;
   if (!c.name) return toast('اكتب اسم الشركة', 'bad');
   if (c.logo && !safeImgUrl(c.logo)) return toast('لينك اللوجو لازم يبدأ بـ https://', 'bad');
-  if (c.logo !== (coById(c.id) || {}).logo) delete c.logoDark;
+  if (c.logoDark && !safeImgUrl(c.logoDark)) delete c.logoDark;
   c.links = (c.links || []).filter(l => l.url || l.label);
   const bad = c.links.find(l => !safeUrl(l.url)); if (bad) return toast(`لينك "${bad.label || '…'}" غلط – لازم يبدأ بـ https://`, 'bad');
   const i = S.data.companies.findIndex(x => x.id === c.id); if (i >= 0) S.data.companies[i] = c; else S.data.companies.push(c);
@@ -228,8 +261,10 @@ document.addEventListener('click', async e => {
   else if (a === 'color') { readEditor(); ED.c.color = b.dataset.c; drawEditor(); }
   else if (a === 'addlink') { readEditor(); ED.c.links.push({ label: '', url: '', icon: 'link' }); drawEditor(); const r = document.querySelectorAll('#ed_links .lrow'); r[r.length - 1]?.querySelector('input')?.focus(); }
   else if (a === 'rmlink') { readEditor(); ED.c.links.splice(+b.dataset.k, 1); drawEditor(); }
+  else if (a === 'uplogo') pickLogo(b.dataset.f);
+  else if (a === 'rmlogo') { readEditor(); ED.c[b.dataset.f] = ''; if (b.dataset.f === 'logo') { const i = document.querySelector('[data-ed=logo]'); if (i) i.value = ''; } drawEditor(); }
   else if (a === 'saveco') saveCompany();
-  else if (a === 'delco') { if (b.dataset.sure) { S.data.companies = S.data.companies.filter(x => x.id !== ED.c.id); closeModal(); render(); save(); } else { b.dataset.sure = '1'; b.innerHTML = `${icon('trash', 16)} اضغط تاني للتأكيد`; } }
+  else if (a === 'delco') { if (b.dataset.sure) { S.data.companies = S.data.companies.filter(x => x.id !== ED.c.id); if (SEEDS.some(x => x.id === ED.c.id)) { S.data.removedSeeds = S.data.removedSeeds || []; S.data.removedSeeds.push(ED.c.id); } closeModal(); render(); save(); } else { b.dataset.sure = '1'; b.innerHTML = `${icon('trash', 16)} اضغط تاني للتأكيد`; } }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
