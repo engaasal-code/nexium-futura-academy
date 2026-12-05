@@ -1,7 +1,7 @@
 /* =====================================================================
    صفحة تقييم المدرسين (teacher-review.html) – سرّية
    - من غير أي بيانات عن الطالب (لا اسم، لا مرحلة، لا صف).
-   - المدرس من قائمة منسدلة (وبعد الاختيار اسمه وصورته بيظهروا كبار).
+   - المدرس من قائمة منسدلة: كل مدرس بصورته واسمه كبير (وبحث لو المدرسين كتير).
    - نجوم + رأي (اختياري) + اسم ولي الأمر (الأساسي) – أو "قيّم من غير اسم" (الاسم مش بيتبعت خالص).
    - لينك لكل المدرسين: teacher-review.html  ·  لمدرس محدد: teacher-review.html?t=كود_المدرس
    - النسخة الحقيقية: Supabase (submit_parent_review بنوع teacher) – والتقييم بيستنى موافقة الإدارة.
@@ -33,22 +33,46 @@
         const [a, b] = await Promise.all([sb.rpc('public_teachers'), sb.from('subjects').select('id,ar')]);
         ts = Array.isArray(a.data) ? a.data : []; subs = b.data || [];
       } else { const d = JSON.parse(localStorage.getItem('nexium_demo_v1') || 'null'); if (d) { ts = (d.teachers || []).filter(t => t.active).map(t => ({ id: t.id, name: t.name, photo: t.photo, subject_ids: (t.subjects || []).map(x => x.id) })); subs = d.subjects || []; } }
-    } catch (e) { console.warn(e); $('tr_tsel').innerHTML = '<option value="">تعذّر تحميل المدرسين – حدّث الصفحة</option>'; return; }
+    } catch (e) { console.warn(e); $('tr_dd_cur').innerHTML = '<span class="tr-dd-ph">تعذّر تحميل المدرسين – حدّث الصفحة</span>'; return; }
     const sn = Object.fromEntries(subs.map(x => [x.id, x.ar]));
     F.teachers = ts.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')).map(t => ({ id: t.id, name: t.name, photo: t.photo, subj: [...new Set((t.subject_ids || []).map(id => sn[id]).filter(Boolean))].slice(0, 3).join(' · ') }));
     if (F.teacher && !curT()) { F.teacher = ''; F.fixed = false; }   // لينك قديم لمدرس اتوقف
     paintTeachers();
   }
-  // قائمة منسدلة بالمدرسين – وبعد الاختيار كارت كبير بالاسم والصورة
+  // قائمة منسدلة: كل مدرس بصورته واسمه كبير – والمدرس المختار بيظهر بنفس الشكل في الزرار
+  const tRow = t => `<img src="${esc(tImg(t))}" alt="" loading="lazy"><span class="tr-dd-txt"><b>${esc(t.name)}</b>${t.subj ? `<i>${esc(t.subj)}</i>` : ''}</span>`;
   function paintTeachers() {
-    const cur = curT(), sel = $('tr_tsel');
+    const cur = curT();
     $('tr_title').textContent = F.fixed && cur ? 'قيّم ' + cur.name : 'قيّم المدرس';
-    sel.innerHTML = `<option value="">${F.teachers.length ? '— اختار المدرس من القائمة —' : 'مفيش مدرسين متاحين حالياً'}</option>` + F.teachers.map(t => `<option value="${esc(t.id)}" ${t.id === F.teacher ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
-    sel.classList.toggle('hidden', F.fixed && !!cur);
-    $('rv_tsel').classList.toggle('hidden', !cur);
-    if (cur) $('rv_tsel').innerHTML = `<img src="${esc(tImg(cur))}" alt=""><div><b>${esc(cur.name)}</b>${cur.subj ? `<div class="small muted">${esc(cur.subj)}</div>` : ''}</div>`;
+    $('tr_dd').classList.toggle('hidden', F.fixed && !!cur);
+    $('rv_tsel').classList.toggle('hidden', !(F.fixed && cur));
+    if (F.fixed && cur) $('rv_tsel').innerHTML = `<img src="${esc(tImg(cur))}" alt=""><div><b>${esc(cur.name)}</b>${cur.subj ? `<div class="small muted">${esc(cur.subj)}</div>` : ''}</div>`;
+    $('tr_tsel').classList.toggle('has', !!cur);
+    $('tr_dd_cur').innerHTML = cur ? tRow(cur) : `<span class="tr-dd-ph">${F.teachers.length ? '— اختار المدرس من القائمة —' : 'مفيش مدرسين متاحين حالياً'}</span>`;
+    $('tr_dd_q').classList.toggle('hidden', F.teachers.length <= 7);
+    paintList();
   }
-  $('tr_tsel').onchange = () => { F.teacher = $('tr_tsel').value; paintTeachers(); hideErr(); };
+  function paintList() {
+    const q = $('tr_dd_q').value.trim();
+    const list = F.teachers.filter(t => !q || (t.name + ' ' + t.subj).includes(q));
+    $('tr_dd_list').innerHTML = list.map(t => `<button type="button" class="tr-dd-opt ${t.id === F.teacher ? 'on' : ''}" role="option" aria-selected="${t.id === F.teacher}" data-id="${esc(t.id)}">${tRow(t)}</button>`).join('') || `<div class="tiny muted" style="padding:10px">${F.teachers.length ? 'مفيش مدرس بالاسم ده' : 'مفيش مدرسين متاحين حالياً'}</div>`;
+    $('tr_dd_list').querySelectorAll('.tr-dd-opt').forEach(b => b.onclick = () => { F.teacher = b.dataset.id; ddOpen(false); paintTeachers(); hideErr(); $('tr_tsel').focus(); });
+  }
+  function ddOpen(on) {
+    if (on && !F.teachers.length) return;
+    $('tr_dd_pop').classList.toggle('hidden', !on); $('tr_tsel').setAttribute('aria-expanded', on); $('tr_dd').classList.toggle('open', on);
+    if (on) { $('tr_dd_q').value = ''; paintList(); setTimeout(() => { const f = !$('tr_dd_q').classList.contains('hidden') ? $('tr_dd_q') : ($('tr_dd_list').querySelector('.tr-dd-opt.on') || $('tr_dd_list').querySelector('.tr-dd-opt')); if (f) f.focus(); const o = $('tr_dd_list').querySelector('.tr-dd-opt.on'); if (o) o.scrollIntoView({ block: 'nearest' }); }, 10); }
+  }
+  $('tr_tsel').onclick = () => ddOpen($('tr_dd_pop').classList.contains('hidden'));
+  $('tr_dd_q').oninput = paintList;
+  document.addEventListener('click', e => { if (!$('tr_dd').contains(e.target)) ddOpen(false); });
+  $('tr_dd').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { ddOpen(false); $('tr_tsel').focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault(); if ($('tr_dd_pop').classList.contains('hidden')) return ddOpen(true);
+    const opts = [...$('tr_dd_list').querySelectorAll('.tr-dd-opt')]; const i = opts.indexOf(document.activeElement);
+    const n = e.key === 'ArrowDown' ? Math.min(opts.length - 1, i + 1) : Math.max(0, i - 1); if (opts[n]) opts[n].focus();
+  });
 
   /* ---------- النجوم ---------- */
   const starBtns = [...document.querySelectorAll('#rv_stars button')];
@@ -90,7 +114,7 @@
   $('tr_form').onsubmit = async e => {
     e.preventDefault(); if (F.busy) return; hideErr();
     const v = { teacher: F.teacher, stars: F.stars, body: $('tr_body').value.trim(), named: F.named, name: F.named ? $('tr_name').value.replace(/\s+/g, ' ').trim() : null, hp: $('tr_hp').value };
-    if (!v.teacher) { showErr('TEACHER'); $('tr_tsel').focus(); return; }
+    if (!v.teacher) { showErr('TEACHER'); ddOpen(true); return; }
     if (!v.stars) { showErr('STARS'); starBtns[0].focus(); return; }
     if (v.named && v.name.length < 2) { showErr('NAME'); $('tr_name').classList.add('bad-field'); $('tr_name').focus(); return; }
     F.busy = true; const btn = $('tr_send'); btn.disabled = true; btn.textContent = 'جاري الإرسال…';

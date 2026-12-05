@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261205l">
-  <link rel="stylesheet" href="css/review.css?v=20261205l">
+  <link rel="stylesheet" href="css/style.css?v=20261205m">
+  <link rel="stylesheet" href="css/review.css?v=20261205m">
 </head>
 <body class="rv-body">
   <main class="rv-wrap">
@@ -37,7 +37,14 @@
       <form id="tr_form" novalidate autocomplete="off">
         <div class="field" id="tr_teacher_field">
           <label>المدرس <b class="req"></b></label>
-          <select class="input tr-select" id="tr_tsel" aria-label="اختار المدرس"><option value="">جاري تحميل المدرسين…</option></select>
+          <!-- قائمة منسدلة بالمدرسين (كل مدرس بصورته واسمه) -->
+          <div class="tr-dd" id="tr_dd">
+            <button type="button" class="tr-dd-btn" id="tr_tsel" aria-haspopup="listbox" aria-expanded="false"><span class="tr-dd-cur" id="tr_dd_cur"><span class="tr-dd-ph">جاري تحميل المدرسين…</span></span><svg class="tr-dd-arr" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="tr-dd-pop hidden" id="tr_dd_pop">
+              <input class="input tr-dd-q hidden" id="tr_dd_q" placeholder="🔍 ابحث باسم المدرس أو المادة" autocomplete="off">
+              <div class="tr-dd-list" id="tr_dd_list" role="listbox" aria-label="المدرسين"></div>
+            </div>
+          </div>
           <div class="rv-tsel tr-tcard hidden" id="rv_tsel"></div>
         </div>
 
@@ -84,7 +91,7 @@
   </main>
 
   <script src="js/vendor/supabase-2.119.2.js"></script>
-  <script src="js/config.js?v=20261205l"></script>
-  <script src="js/teacher-review-page.js?v=20261205l"></script>
+  <script src="js/config.js?v=20261205m"></script>
+  <script src="js/teacher-review-page.js?v=20261205m"></script>
 </body>
 </html>

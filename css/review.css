@@ -69,3 +69,23 @@
 .tr-anon.on{border-style:solid;border-color:var(--navy-2);background:var(--navy-soft)}.tr-anon.on b{color:var(--link)}
 .field .tr-anon{font-size:13px;font-weight:400;color:var(--text)}.field .tr-anon b{color:var(--text);font-weight:700}.field .tr-anon i{font-weight:400}
 .field .tr-anon.on b{color:var(--link)}
+
+/* قائمة المدرسين المنسدلة (بالصورة والاسم) */
+.tr-dd{position:relative}
+.tr-dd-btn{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 14px;min-height:56px;cursor:pointer;text-align:start;color:var(--text);transition:.15s}
+.tr-dd-btn:focus-visible,.tr-dd.open .tr-dd-btn{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(18,47,122,.12)}
+.tr-dd-btn.has{border:1.5px solid var(--navy-2);background:var(--navy-soft);padding:10px 12px}
+.tr-dd-cur{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.tr-dd-ph{font-size:15.5px;font-weight:600;color:var(--muted)}
+.tr-dd-arr{flex:none;color:var(--muted);transition:transform .2s}.tr-dd.open .tr-dd-arr{transform:rotate(180deg)}
+.tr-dd-cur img,.tr-dd-opt img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:var(--bg);border:2px solid var(--gold-soft)}
+.tr-dd-btn.has .tr-dd-cur img{width:60px;height:60px}
+.tr-dd-txt{display:flex;flex-direction:column;min-width:0}
+.tr-dd-txt b{font-size:17px;color:var(--heading);line-height:1.4}.tr-dd-btn.has .tr-dd-txt b{font-size:18px}
+.tr-dd-txt i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-dd-pop{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px rgba(11,36,99,.18);padding:6px}
+.tr-dd-q{margin-bottom:6px}
+.tr-dd-list{max-height:min(360px,55vh);overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.tr-dd-opt{display:flex;align-items:center;gap:12px;width:100%;border:1px solid transparent;background:none;border-radius:12px;padding:8px 10px;cursor:pointer;text-align:start;color:var(--text)}
+.tr-dd-opt:hover,.tr-dd-opt:focus-visible{background:var(--navy-soft);outline:none}
+.tr-dd-opt.on{background:var(--navy-soft);border-color:var(--navy-2)}
