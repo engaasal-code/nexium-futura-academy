@@ -328,8 +328,10 @@ function nameGender(name) {
 const genderAvatar = (name, g) => (g || nameGender(name)) === 'f' ? 'assets/avatars/teacher-female.svg' : 'assets/avatars/teacher-male.svg';
 const countryBy = code =>D.countries.find(c => c.code === code) || D.countries[0];
 // التقييم = تقييمات أولياء الأمور + التقييم المبدئي اللي حدده الرئيس التنفيذي (كأنه عدد تقييمات بوزن معيّن)
-const parentRating = tid => { const r = D.ratings.filter(x => x.teacherId === tid); return r.length ? r.reduce((a, b) => a + b.stars, 0) / r.length : 0; };
-const ratingOf = tid => { const t = tchById(tid); const n = D.ratings.filter(x => x.teacherId === tid).length; const base = t && t.baseRating != null && t.baseRating !== '' ? t.baseRating : (t && t.adminRating ? +t.adminRating : null); return combinedRating(parentRating(tid), n, base, t && t.baseRating != null && t.baseRating !== '' ? t.baseCount : 10); };
+// + تقييمات لينك التقييم الخارجي بعد موافقة الإدارة (js/reviews.js)
+const extStars = tid => typeof PR_teacherStars === 'function' ? PR_teacherStars(tid) : [];
+const parentRating = tid => { const r = [...D.ratings.filter(x => x.teacherId === tid).map(x => +x.stars), ...extStars(tid)]; return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0; };
+const ratingOf = tid => { const t = tchById(tid); const n = D.ratings.filter(x => x.teacherId === tid).length + extStars(tid).length; const base = t && t.baseRating != null && t.baseRating !== '' ? t.baseRating : (t && t.adminRating ? +t.adminRating : null); return combinedRating(parentRating(tid), n, base, t && t.baseRating != null && t.baseRating !== '' ? t.baseCount : 10); };
 const avgRating = tid => ratingOf(tid).v;
 const stars = (v, n = 5) => { let h = ''; const r = Math.round((+v || 0) * 2) / 2; for (let i = 1; i <= n; i++) h += i <= r ? '★' : i - 0.5 === r ? '<span class="half">★</span>' : '<span class="off">★</span>'; return `<span class="stars" title="${(+v || 0).toFixed(1)}">${h}</span>`; };
 

@@ -773,3 +773,5 @@ html[data-theme=dark] img.th-l{display:none!important}
 .pr-del:hover{background:var(--bad-soft)}
 .pr-quote{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;line-height:1.8;white-space:pre-line}
 @media (max-width:760px){.pr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-link-acts{min-width:0;width:100%}}
+.pr-tlink{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.pr-tpill{cursor:pointer}.pr-tpill b{font-weight:700}

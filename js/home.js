@@ -83,9 +83,10 @@ function combinedRating(avg, n, base, bc) {
   return { v: ((avg || 0) * (n || 0) + (b || 0) * w) / tot, n: tot };
 }
 function publicTeachers() {
-  if (D.pubTeachers && (!currentUser() || !D.teachers.length)) return D.pubTeachers.map(t => ({ ...t, subjects: t.subject_ids || [], nameEn: t.name_en, bioEn: t.bio_en, r: combinedRating(+t.rating || 0, t.rating_count || 0, t.base_rating, t.base_count) }));
-  return D.teachers.filter(t => t.active).map(t => { const rs = D.ratings.filter(r => r.teacherId === t.id); const avg = rs.length ? rs.reduce((a, r) => a + r.stars, 0) / rs.length : 0;
-    return { ...t, subjects: t.subjects.map(x => x.id), r: combinedRating(avg, rs.length, t.baseRating, t.baseCount) }; });
+  const mix = (avg, n, ex) => { const N = n + ex.length; return N ? [(avg * n + ex.reduce((a, b) => a + b, 0)) / N, N] : [0, 0]; };   // + تقييمات اللينك المعتمدة
+  if (D.pubTeachers && (!currentUser() || !D.teachers.length)) return D.pubTeachers.map(t => { const [a, n] = mix(+t.rating || 0, +t.rating_count || 0, extStars(t.id)); return { ...t, subjects: t.subject_ids || [], nameEn: t.name_en, bioEn: t.bio_en, r: combinedRating(a, n, t.base_rating, t.base_count) }; });
+  return D.teachers.filter(t => t.active).map(t => { const rs = D.ratings.filter(r => r.teacherId === t.id); const [avg, n] = mix(rs.length ? rs.reduce((a, r) => a + r.stars, 0) / rs.length : 0, rs.length, extStars(t.id));
+    return { ...t, subjects: t.subjects.map(x => x.id), r: combinedRating(avg, n, t.baseRating, t.baseCount) }; });
 }
 
 /* ---------- الواجهة ---------- */

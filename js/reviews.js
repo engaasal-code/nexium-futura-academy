@@ -7,24 +7,30 @@
    • من لوحة الإدارة: منشور / غير منشور / الرد (وتقدر تخفي الرد) / حذف.
    • المنشور بيظهر في "آراء أولياء الأمور" على الصفحة الرئيسية،
      والأسئلة المنشورة اللي ليها رد بتظهر في "الأسئلة الشائعة".
+   • تقييم المدرسين: review.html?type=teacher (ولي الأمر يختار المدرس)
+     أو لينك لكل مدرس review.html?t=كود_المدرس – والتقييم المنشور بيدخل في نجوم المدرس.
    • اسم الطالب بيظهر للإدارة بس.
    • النسخة الحقيقية: جدول parent_reviews في Supabase (ملف supabase/parent_reviews.sql)
      النسخة التجريبية: محفوظة في المتصفح (nexium_demo_reviews).
    ===================================================================== */
-const PR = { tab: 'pending', kind: 'all', q: '' };
+const PR = { tab: 'pending', kind: 'all', q: '', tid: '', linkT: '' };
 const PR_DEMO_KEY = 'nexium_demo_reviews';
-const PR_COLS = 'id,kind,parent_name,student_name,stage,grade,relation,stars,body,status,reply,reply_published,created_at,published_at,replied_at';
+const PR_COLS = 'id,kind,teacher_id,parent_name,student_name,stage,grade,relation,stars,body,status,reply,reply_published,created_at,published_at,replied_at';
 IC.reply = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>';
 IC.quest = '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/>';
 
-const PR_url = (q) => new URL('review.html' + (q ? '?type=question' : ''), location.href.split('#')[0]).href;
+// PR_url() = تقييم الأكاديمية · PR_url('question') · PR_url('teacher') = يختار المدرس · PR_url('t', id) = مدرس محدد
+const PR_url = (type, tid) => new URL('review.html' + (type === 't' && tid ? '?t=' + encodeURIComponent(tid) : type === 'question' || type === true ? '?type=question' : type === 'teacher' ? '?type=teacher' : ''), location.href.split('#')[0]).href;
+const prTName = tid => { const t = typeof tchById === 'function' && tchById(tid); return t ? tName(t) : L('مدرس محذوف', 'Removed teacher'); };
 
 /* ---------- البيانات ---------- */
 function prDemoAll() {
   let a = null; try { a = JSON.parse(localStorage.getItem(PR_DEMO_KEY)); } catch (e) {}
   if (!Array.isArray(a)) {   // أمثلة للنسخة التجريبية
     const ago = h => new Date(Date.now() - h * 36e5).toISOString();
+    const t0 = (D.teachers || []).find(t => t.active);
     a = [
+      ...(t0 ? [{ id: 4, kind: 'teacher', teacher_id: t0.id, parent_name: 'أم ليلى', student_name: 'ليلى', stage: 'pri', grade: 'G4', relation: 'mother', stars: 5, body: 'ما شاء الله شرحها واضح وصبورة جداً، وليلى بقت بتحب المادة.', status: 'pending', reply: null, reply_published: true, created_at: ago(2), published_at: null }] : []),
       { id: 3, kind: 'review', parent_name: 'عبد الناصر الثبيتي', student_name: 'ريان', stage: 'prep', grade: 'G8', relation: 'father', stars: 5, body: 'الأستاذ صبور جداً وابني بقى بيحب الرياضيات. المتابعة بعد كل حصة ممتازة.', status: 'pending', reply: null, reply_published: true, created_at: ago(5), published_at: null },
       { id: 2, kind: 'question', parent_name: 'أم سارة', student_name: 'سارة', stage: 'pri', grade: 'G3', relation: 'mother', stars: null, body: 'ينفع أغيّر المدرس لو بنتي ماارتاحتش معاه؟', status: 'pending', reply: null, reply_published: true, created_at: ago(30), published_at: null },
       { id: 1, kind: 'review', parent_name: 'منى إبراهيم', student_name: 'عمر', stage: 'prep', grade: 'G7', relation: 'mother', stars: 5, body: 'أكتر حاجة عجبتني تصحيح الواجب على الورقة نفسها.', status: 'published', reply: 'شكراً لثقتك يا أستاذة منى، ربنا يوفق عمر 💙', reply_published: true, created_at: ago(200), published_at: ago(190) },
@@ -35,8 +41,12 @@ function prDemoAll() {
 }
 function prDemoSave(a) { try { localStorage.setItem(PR_DEMO_KEY, JSON.stringify(a)); } catch (e) {} }
 const prAll = () => IS_LIVE ? (D.parentReviews || []) : prDemoAll();
-const prToPublic = r => ({ id: r.id, kind: r.kind, name: r.parent_name, stage: r.stage, grade: r.grade, rel: r.relation, stars: r.stars, text: r.body, reply: r.reply_published ? r.reply : null, at: r.published_at || r.created_at });
+const prToPublic = r => ({ id: r.id, kind: r.kind, teacher: r.teacher_id || null, name: r.parent_name, stage: r.stage, grade: r.grade, rel: r.relation, stars: r.stars, text: r.body, reply: r.reply_published ? r.reply : null, at: r.published_at || r.created_at });
 function prPublic() { return IS_LIVE ? (D.pubReviews || []) : prDemoAll().filter(r => r.status === 'published').map(prToPublic); }
+// تقييمات المدرس المنشورة من اللينك (بتدخل في نجوم المدرس – js/core.js ratingOf)
+const PR_teacherPub = tid => prPublic().filter(r => r.kind === 'teacher' && r.teacher === tid);
+const PR_teacherStars = tid => PR_teacherPub(tid).map(r => +r.stars).filter(n => n >= 1 && n <= 5);
+const PR_teacherAsRatings = tid => PR_teacherPub(tid).map(r => ({ stars: +r.stars, comment: r.text, parent: r.name, reply: r.reply, ext: true }));
 const PR_pending = () => { const a = IS_LIVE ? D.parentReviews : prDemoAll(); return Array.isArray(a) ? a.filter(r => r.status === 'pending').length : 0; };
 
 // بيتنادوا من js/backend.js وقت التحميل
@@ -93,7 +103,7 @@ function PR_delete(id) {
 }
 function PR_reply(id) {
   const r = prAll().find(x => x.id === id); if (!r) return;
-  modal(L('الرد على', 'Reply to') + ' ' + esc(r.parent_name), `<div class="pr-quote">${r.kind === 'review' ? stars(r.stars) + ' ' : ''}${esc(r.body)}</div>
+  modal(L('الرد على', 'Reply to') + ' ' + esc(r.parent_name), `<div class="pr-quote">${r.kind === 'teacher' ? '👩‍🏫 <b>' + esc(prTName(r.teacher_id)) + '</b><br>' : ''}${r.kind !== 'question' ? stars(r.stars) + ' ' : ''}${esc(r.body)}</div>
     <div class="field"><label>${L('ردّك', 'Your reply')}</label><textarea class="input" id="pr_rep" rows="5" maxlength="1000" placeholder="${L('مثلاً: شكراً لثقتك، ربنا يوفق ابنك 💙', 'e.g. Thank you for your trust!')}">${esc(r.reply || '')}</textarea></div>
     <label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" id="pr_rep_pub" ${r.reply_published !== false ? 'checked' : ''}> ${L('إظهار الرد على الموقع تحت', 'Show the reply on the site under the')} ${r.kind === 'question' ? L('السؤال', 'question') : L('الرأي', 'review')}</label>
     ${r.status !== 'published' ? `<div class="notice info" style="margin-top:12px">${icon('eye')} ${L('الرد هيظهر لما تنشر', 'The reply appears once you publish the')} ${r.kind === 'question' ? L('السؤال', 'question') : L('الرأي', 'review')}${r.kind === 'question' ? L(' – والسؤال بيظهر في الأسئلة الشائعة بعد ما يكون ليه رد', ' – questions show in the FAQ only once answered') : ''}.</div>` : ''}`,
@@ -112,7 +122,11 @@ async function PR_refresh() {
   if (IS_LIVE) { D.parentReviews = await prLoadAdmin(LIVE.sb); D.pubReviews = await prLoadPublic(LIVE.sb); }
   render(); toast(L('اتحدّث ✓', 'Refreshed ✓'), 'ok');
 }
-function PR_copy(q) { const u = PR_url(q); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(L('اتنسخ اللينك ✓', 'Link copied ✓'), 'ok'), () => prompt(L('انسخ اللينك:', 'Copy the link:'), u)); }
+function PR_copy(q) { const u = PR_url(q ? 'question' : ''); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(L('اتنسخ اللينك ✓', 'Link copied ✓'), 'ok'), () => prompt(L('انسخ اللينك:', 'Copy the link:'), u)); }
+const PR_waTeacher = tid => { const n = tid ? prTName(tid) : ''; const u = tid ? PR_url('t', tid) : PR_url('teacher'); return L(`أهلاً بحضرتك 👋\nممكن تقيّم ${n ? 'الأستاذ/ة ' + n : 'مدرس ابنك'} في NEXIUM FUTURA ACADEMY؟ دقيقة واحدة ومن غير تسجيل:\n${u}\n\nتقييمك بيساعدنا نحافظ على المستوى 💙`, `Hello 👋\nCould you rate ${n || 'your child’s teacher'} at NEXIUM FUTURA ACADEMY? One minute, no sign-up:\n${u}\n\nThank you 💙`); };
+function PR_copyTeacher(tid) { const u = tid ? PR_url('t', tid) : PR_url('teacher'); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(L('اتنسخ لينك المدرس ✓', 'Teacher link copied ✓'), 'ok'), () => prompt(L('انسخ اللينك:', 'Copy the link:'), u)); }
+// أزرار لينك المدرس (في صفحة تقييمات المدرسين)
+const PR_teacherLinkBtns = tid => `<div class="row" style="gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)"><span class="tiny muted" style="flex:1">🔗 ${L('لينك تقييم المدرس', 'Teacher rating link')}</span><button class="btn sm ghost" onclick="PR_copyTeacher('${esc(tid)}')">${L('نسخ', 'Copy')}</button><a class="btn sm gold" href="https://wa.me/?text=${encodeURIComponent(PR_waTeacher(tid))}" target="_blank" rel="noopener">${bicon('whatsapp', 14)}</a></div>`;
 const PR_waMsg = () => L(`أهلاً بحضرتك 👋\nرأيك يهمنا جداً! ممكن تقيّم تجربتكم مع NEXIUM FUTURA ACADEMY في دقيقة (من غير تسجيل):\n${PR_url()}\n\nشكراً لثقتكم 💙`, `Hello 👋\nYour opinion matters! Rate your experience with NEXIUM FUTURA ACADEMY in a minute (no sign-up):\n${PR_url()}\n\nThank you 💙`);
 
 /* ---------- صفحة لوحة الإدارة ---------- */
@@ -122,9 +136,10 @@ function AD_previews() {
     <div class="notice warn">${icon('shield')}<div><b>${L('محتاج خطوة واحدة في Supabase', 'One step needed in Supabase')}</b><br>${L('افتح Supabase ← SQL Editor ← الصق ملف', 'Open Supabase → SQL Editor → paste the file')} <code>supabase/parent_reviews.sql</code> ${L('كله واضغط Run، وبعدين اضغط تحديث.', 'and press Run, then refresh.')}</div></div>
     <button class="btn" style="margin-top:12px" onclick="PR_refresh()">↻ ${L('تحديث', 'Refresh')}</button>`;
   const cnt = st => all0.filter(r => st === 'all' || r.status === st).length;
-  const revs = all0.filter(r => r.kind === 'review' && r.status === 'published'); const avg = revs.length ? revs.reduce((s, r) => s + (+r.stars || 0), 0) / revs.length : 0;
+  const revs = all0.filter(r => r.kind !== 'question' && r.status === 'published');
+  const tchs = (D.teachers || []).filter(t => t.active); if (PR.linkT && !tchs.some(t => t.id === PR.linkT)) PR.linkT = ''; const avg = revs.length ? revs.reduce((s, r) => s + (+r.stars || 0), 0) / revs.length : 0;
   const ql = PR.q.trim().toLowerCase();
-  const list = all0.filter(r => (PR.tab === 'all' || r.status === PR.tab) && (PR.kind === 'all' || r.kind === PR.kind) && (!ql || [r.parent_name, r.student_name, r.body, r.reply].some(x => String(x || '').toLowerCase().includes(ql))))
+  const list = all0.filter(r => (PR.tab === 'all' || r.status === PR.tab) && (PR.kind === 'all' || r.kind === PR.kind) && (!PR.tid || r.teacher_id === PR.tid) && (!ql || [r.parent_name, r.student_name, r.body, r.reply, r.teacher_id ? prTName(r.teacher_id) : ''].some(x => String(x || '').toLowerCase().includes(ql))))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const tabs = [['pending', L('بانتظار المراجعة', 'Awaiting review')], ['published', L('منشور', 'Published')], ['hidden', L('غير منشور', 'Unpublished')], ['all', L('الكل', 'All')]];
   const url = PR_url();
@@ -137,7 +152,12 @@ function AD_previews() {
     </div>
     <div class="pr-link-acts"><a class="btn gold" href="https://wa.me/?text=${encodeURIComponent(PR_waMsg())}" target="_blank" rel="noopener">${bicon('whatsapp', 16)} ${L('ابعته واتساب', 'Send on WhatsApp')}</a>
       <a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">${icon('ext')} ${L('افتح الصفحة', 'Open page')}</a>
-      <button class="btn ghost" onclick="PR_copy(true)">${icon('quest')} ${L('نسخ لينك الأسئلة', 'Copy questions link')}</button></div></div></div>
+      <button class="btn ghost" onclick="PR_copy(true)">${icon('quest')} ${L('نسخ لينك الأسئلة', 'Copy questions link')}</button></div></div>
+    <div class="pr-tlink"><div style="flex:1;min-width:240px"><b>👩‍🏫 ${L('لينك تقييم مدرس', 'Teacher rating link')}</b><div class="small muted">${L('اختار مدرس عشان اللينك يفتح عليه على طول (وتعرف تقييم كل مدرس لوحده)، أو سيبها "كل المدرسين" وولي الأمر يختار من القائمة.', 'Pick a teacher for a link that opens on them directly, or leave “All teachers” so the parent chooses.')}</div></div>
+      <select class="input" style="width:auto;min-width:200px" onchange="PR.linkT=this.value;render()"><option value="">${L('كل المدرسين (يختار من القائمة)', 'All teachers (parent chooses)')}</option>${tchs.map(t => `<option value="${esc(t.id)}" ${PR.linkT === t.id ? 'selected' : ''}>${esc(tName(t))}</option>`).join('')}</select>
+      <button class="btn" onclick="PR_copyTeacher(PR.linkT)">${L('نسخ', 'Copy')}</button>
+      <a class="btn gold" href="https://wa.me/?text=${encodeURIComponent(PR_waTeacher(PR.linkT))}" target="_blank" rel="noopener">${bicon('whatsapp', 16)} ${L('واتساب', 'WhatsApp')}</a>
+      <a class="btn ghost" href="${esc(PR.linkT ? PR_url('t', PR.linkT) : PR_url('teacher'))}" target="_blank" rel="noopener">${icon('ext')}</a></div></div>
 
   <div class="grid g4 pr-stats">
     <div class="card pr-stat pend" onclick="PR.tab='pending';render()"><b class="num">${cnt('pending')}</b><span>${L('بانتظار المراجعة', 'Awaiting review')}</span></div>
@@ -148,7 +168,8 @@ function AD_previews() {
 
   <div class="row between" style="gap:10px;margin-bottom:4px">
     <div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button class="${PR.tab === k ? 'on' : ''}" onclick="PR.tab='${k}';render()">${l} <span class="num pr-tc">${cnt(k)}</span></button>`).join('')}</div>
-    <div class="row" style="gap:8px"><select class="input" style="width:auto" onchange="PR.kind=this.value;render()">${[['all', L('تقييمات وأسئلة', 'Reviews & questions')], ['review', L('التقييمات بس', 'Reviews only')], ['question', L('الأسئلة بس', 'Questions only')]].map(([k, t]) => `<option value="${k}" ${PR.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <div class="row" style="gap:8px"><select class="input" style="width:auto" onchange="PR.kind=this.value;render()">${[['all', L('الكل', 'All')], ['review', L('تقييم الأكاديمية', 'Academy reviews')], ['teacher', L('تقييم المدرسين', 'Teacher ratings')], ['question', L('الأسئلة', 'Questions')]].map(([k, t]) => `<option value="${k}" ${PR.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    ${PR.kind === 'teacher' || PR.tid ? `<select class="input" style="width:auto" onchange="PR.tid=this.value;render()"><option value="">${L('كل المدرسين', 'All teachers')}</option>${(D.teachers || []).map(t => `<option value="${esc(t.id)}" ${PR.tid === t.id ? 'selected' : ''}>${esc(tName(t))} (${all0.filter(r => r.teacher_id === t.id).length})</option>`).join('')}</select>` : ''}
     <input class="input" style="width:200px" placeholder="${L('بحث بالاسم أو الكلام…', 'Search name or text…')}" value="${esc(PR.q)}" onchange="PR.q=this.value;render()"></div>
   </div>
 
@@ -157,16 +178,16 @@ function AD_previews() {
 }
 
 function PR_card(r) {
-  const pub = r.status === 'published', hid = r.status === 'hidden', q = r.kind === 'question', id = +r.id;
+  const pub = r.status === 'published', hid = r.status === 'hidden', q = r.kind === 'question', T = r.kind === 'teacher', id = +r.id;
   const g = r.relation === 'mother' ? 'f' : r.relation === 'father' ? 'm' : '';
   const meta = [r.student_name ? L('ولي أمر الطالب:', 'Parent of:') + ' <b>' + esc(r.student_name) + '</b>' : '', r.relation === 'father' ? L('الأب', 'Father') : r.relation === 'mother' ? L('الأم', 'Mother') : '', r.grade ? esc(gradeName(r.grade)) + (r.stage ? ' · ' + esc(stageName(r.stage)) : '') : r.stage ? esc(stageName(r.stage)) : ''].filter(Boolean).join(' · ');
   const stPill = pub ? `<span class="pill ok">${L('منشور', 'Published')}</span>` : hid ? `<span class="pill gray">${L('غير منشور', 'Unpublished')}</span>` : `<span class="pill gold">${L('بانتظار المراجعة', 'Awaiting review')}</span>`;
   return `<div class="card pr-card ${r.status}">
-    <div class="pr-head"><div class="row" style="gap:8px">${q ? `<span class="pill info">${icon('quest')} ${L('سؤال', 'Question')}</span>` : `<span class="pill navy">★ ${L('تقييم', 'Review')}</span>`}${stPill}</div><span class="small muted" title="${esc(fmtDT(r.created_at))}">${Date.now() - new Date(r.created_at).getTime() < 60000 ? L('الآن', 'just now') : esc(relTime(r.created_at))}</span></div>
+    <div class="pr-head"><div class="row" style="gap:8px">${q ? `<span class="pill info">${icon('quest')} ${L('سؤال', 'Question')}</span>` : T ? `<span class="pill gold pr-tpill" onclick="PR.kind='teacher';PR.tid='${esc(r.teacher_id)}';render()" title="${L('كل تقييمات المدرس ده', 'All ratings for this teacher')}">👩‍🏫 ${L('تقييم مدرس:', 'Teacher:')} <b>${esc(prTName(r.teacher_id))}</b></span>` : `<span class="pill navy">★ ${L('تقييم الأكاديمية', 'Academy review')}</span>`}${stPill}</div><span class="small muted" title="${esc(fmtDT(r.created_at))}">${Date.now() - new Date(r.created_at).getTime() < 60000 ? L('الآن', 'just now') : esc(relTime(r.created_at))}</span></div>
     <div class="pr-main">
       <div class="row" style="gap:12px;align-items:flex-start"><img class="av-img pr-av" src="${esc(genderAvatar(r.parent_name, g))}" alt="">
         <div style="flex:1;min-width:0"><div class="row" style="gap:10px"><b class="pr-name">${esc(r.parent_name)}</b>${q ? '' : stars(r.stars)}</div>${meta ? `<div class="tiny muted">${meta}</div>` : ''}
-        <p class="pr-text">${esc(r.body)}</p>
+        ${r.body ? `<p class="pr-text">${esc(r.body)}</p>` : `<p class="pr-text muted small">${L('(نجوم بس من غير تعليق)', '(stars only, no comment)')}</p>`}
         ${r.reply ? `<div class="pr-reply ${r.reply_published === false ? 'off' : ''}"><div class="row between" style="gap:8px"><b>${icon('reply')} ${L('ردّك', 'Your reply')}</b><label class="row tiny" style="gap:6px;cursor:pointer" title="${L('إظهار الرد على الموقع', 'Show reply on the site')}">${r.reply_published === false ? L('مخفي', 'Hidden') : L('ظاهر على الموقع', 'Shown on site')}<span class="sw"><input type="checkbox" ${r.reply_published === false ? '' : 'checked'} onchange="PR_toggleReply(${id},this.checked)"><span></span></span></label></div><div>${esc(r.reply)}</div></div>` : ''}
         </div></div>
       <div class="pr-acts">

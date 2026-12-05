@@ -1,28 +1,30 @@
 -- =====================================================================
--- آراء وأسئلة أولياء الأمور (اللينك الخارجي review.html)
+-- آراء وأسئلة أولياء الأمور + تقييم المدرسين (اللينك الخارجي review.html)
 -- ---------------------------------------------------------------------
 -- • ولي الأمر بيكتب اسمه واسم ابنه وتقييمه أو سؤاله من غير ما يسجّل دخول.
+-- • تقييم مدرس: بيختار المدرس من القائمة (أو لينك المدرس review.html?t=كود_المدرس)
+--   والتقييم المنشور بيدخل في نجوم المدرس على الموقع.
 -- • أي رأي أو سؤال بيتحفظ "بانتظار المراجعة" ومش بيظهر لحد غير بعد موافقتك
 --   من لوحة الإدارة ← آراء وأسئلة أولياء الأمور (منشور / غير منشور / الرد / حذف).
 -- • اسم الطالب بيظهر للإدارة بس – مش بيظهر للزوار على الموقع.
--- • حماية من السبام: 3 إرسالات بالكتير من نفس الجهاز/الشبكة في اليوم،
+-- • حماية من السبام: 6 إرسالات بالكتير من نفس الجهاز/الشبكة في اليوم،
 --   و 300 بالكتير بانتظار المراجعة في نفس الوقت.
 --
 -- طريقة التشغيل (مرة واحدة): Supabase ← SQL Editor ← الصق الملف كله ← Run
--- آمن لو اتشغّل أكتر من مرة.
+-- آمن لو اتشغّل أكتر من مرة (ولو كنت شغّلت النسخة الأولى، شغّله تاني عشان تقييم المدرسين).
 -- =====================================================================
 begin;
 
 create table if not exists public.parent_reviews (
   id              bigserial primary key,
-  kind            text not null default 'review' check (kind in ('review', 'question')),
+  kind            text not null default 'review',
   parent_name     text not null check (char_length(parent_name) between 2 and 60),
   student_name    text check (student_name is null or char_length(student_name) <= 60),
   stage           text check (stage is null or stage ~ '^[a-z]{1,10}$'),
   grade           text check (grade is null or grade ~ '^[A-Z0-9]{1,6}$'),
   relation        text check (relation is null or relation in ('father', 'mother', 'other')),
   stars           int  check (stars is null or stars between 1 and 5),
-  body            text not null check (char_length(body) between 3 and 800),
+  body            text not null default '',
   status          text not null default 'pending' check (status in ('pending', 'published', 'hidden')),
   reply           text check (reply is null or char_length(reply) <= 1000),
   reply_published boolean not null default true,
@@ -33,6 +35,16 @@ create table if not exists public.parent_reviews (
   published_at    timestamptz,
   replied_at      timestamptz
 );
+-- تحديث النسخة الأولى: نوع "تقييم مدرس" + المدرس + التعليق اختياري في تقييم المدرس
+alter table public.parent_reviews add column if not exists teacher_id text;
+alter table public.parent_reviews alter column body set default '';
+alter table public.parent_reviews drop constraint if exists parent_reviews_kind_check;
+alter table public.parent_reviews add constraint parent_reviews_kind_check check (kind in ('review', 'question', 'teacher'));
+alter table public.parent_reviews drop constraint if exists parent_reviews_body_check;
+alter table public.parent_reviews add constraint parent_reviews_body_check check (char_length(body) <= 800 and (kind = 'teacher' or char_length(body) >= 3));
+alter table public.parent_reviews drop constraint if exists parent_reviews_teacher_check;
+alter table public.parent_reviews add constraint parent_reviews_teacher_check check ((kind = 'teacher') = (teacher_id is not null) and (teacher_id is null or teacher_id ~ '^[A-Za-z0-9_-]{1,64}$'));
+create index if not exists parent_reviews_teacher_idx on public.parent_reviews (teacher_id) where teacher_id is not null;
 create index if not exists parent_reviews_status_idx on public.parent_reviews (status, created_at desc);
 create index if not exists parent_reviews_ip_idx on public.parent_reviews (ip_hash, created_at desc);
 
@@ -70,15 +82,16 @@ create trigger parent_reviews_before_update before update on public.parent_revie
 
 -- ---------------------------------------------------------------------
 -- إرسال رأي أو سؤال (للزوار من غير تسجيل دخول)
--- بترجع: OK – أو كود الخطأ (NAME / STUDENT / STARS / TEXT / LIMIT / BUSY)
+-- بترجع: OK – أو كود الخطأ (NAME / STUDENT / TEACHER / STARS / TEXT / LIMIT / BUSY)
 -- ---------------------------------------------------------------------
 drop function if exists public.submit_parent_review(text, text, text, text, text, text, int, text, text);
+drop function if exists public.submit_parent_review(text, text, text, text, text, text, int, text, text, text);
 create or replace function public.submit_parent_review(
   p_kind text, p_parent text, p_student text, p_stage text, p_grade text, p_relation text,
-  p_stars int, p_body text, p_hp text default ''
+  p_stars int, p_body text, p_hp text default '', p_teacher text default null
 ) returns text language plpgsql security definer set search_path = public as $$
 declare
-  k text := case when p_kind = 'question' then 'question' else 'review' end;
+  k text := case when p_kind in ('question', 'teacher') then p_kind else 'review' end;
   nm text := btrim(regexp_replace(translate(coalesce(p_parent, ''), '<>', '‹›'), '\s+', ' ', 'g'));
   st text := nullif(btrim(regexp_replace(translate(coalesce(p_student, ''), '<>', '‹›'), '\s+', ' ', 'g')), '');
   bd text := btrim(translate(coalesce(p_body, ''), '<>', '‹›'));
@@ -86,40 +99,41 @@ declare
 begin
   if coalesce(p_hp, '') <> '' then return 'OK'; end if;                 -- فخ للبرامج الآلية: بنقول OK ومش بنحفظ
   if char_length(nm) < 2 or char_length(nm) > 60 then return 'NAME'; end if;
-  if k = 'review' and (st is null or char_length(st) < 2) then return 'STUDENT'; end if;
+  if k <> 'question' and (st is null or char_length(st) < 2) then return 'STUDENT'; end if;
   if st is not null and char_length(st) > 60 then return 'STUDENT'; end if;
-  if k = 'review' and (p_stars is null or p_stars < 1 or p_stars > 5) then return 'STARS'; end if;
-  if char_length(bd) < 3 or char_length(bd) > 800 then return 'TEXT'; end if;
+  if k = 'teacher' and (p_teacher is null or not exists (select 1 from public.teachers t where t.id = p_teacher and t.active)) then return 'TEACHER'; end if;
+  if k <> 'question' and (p_stars is null or p_stars < 1 or p_stars > 5) then return 'STARS'; end if;
+  if char_length(bd) > 800 or (k <> 'teacher' and char_length(bd) < 3) then return 'TEXT'; end if;
 
   begin hdr := current_setting('request.headers', true)::json; exception when others then hdr := null; end;
   ip := btrim(coalesce(nullif(hdr ->> 'cf-connecting-ip', ''), nullif(split_part(coalesce(hdr ->> 'x-forwarded-for', ''), ',', 1), ''), hdr ->> 'x-real-ip', ''));
   h := case when ip = '' then null else md5('nexium-pr|' || ip) end;
-  if h is not null and (select count(*) from public.parent_reviews where ip_hash = h and created_at > now() - interval '24 hours') >= 3 then return 'LIMIT'; end if;
+  if h is not null and (select count(*) from public.parent_reviews where ip_hash = h and created_at > now() - interval '24 hours') >= 6 then return 'LIMIT'; end if;
   if (select count(*) from public.parent_reviews where status = 'pending') >= 300 then return 'BUSY'; end if;
 
-  insert into public.parent_reviews (kind, parent_name, student_name, stage, grade, relation, stars, body, ip_hash)
-  values (k, nm, st,
+  insert into public.parent_reviews (kind, teacher_id, parent_name, student_name, stage, grade, relation, stars, body, ip_hash)
+  values (k, case when k = 'teacher' then p_teacher end, nm, st,
           case when p_stage ~ '^[a-z]{1,10}$' then p_stage end,
           case when p_grade ~ '^[A-Z0-9]{1,6}$' then p_grade end,
           case when p_relation in ('father', 'mother', 'other') then p_relation end,
-          case when k = 'review' then p_stars end,
+          case when k <> 'question' then p_stars end,
           bd, h);
   return 'OK';
 end $$;
-revoke execute on function public.submit_parent_review(text, text, text, text, text, text, int, text, text) from public;
-grant execute on function public.submit_parent_review(text, text, text, text, text, text, int, text, text) to anon, authenticated;
+revoke execute on function public.submit_parent_review(text, text, text, text, text, text, int, text, text, text) from public;
+grant execute on function public.submit_parent_review(text, text, text, text, text, text, int, text, text, text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- الآراء والأسئلة المنشورة بس (للصفحة الرئيسية) – من غير اسم الطالب ولا أي بيانات خاصة
 -- ---------------------------------------------------------------------
 create or replace function public.public_parent_reviews() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object(
-      'id', r.id, 'kind', r.kind, 'name', r.parent_name, 'stage', r.stage, 'grade', r.grade, 'rel', r.relation,
+      'id', r.id, 'kind', r.kind, 'teacher', r.teacher_id, 'name', r.parent_name, 'stage', r.stage, 'grade', r.grade, 'rel', r.relation,
       'stars', r.stars, 'text', r.body, 'reply', case when r.reply_published then r.reply end,
       'at', coalesce(r.published_at, r.created_at)) order by coalesce(r.published_at, r.created_at) desc), '[]'::jsonb)
-  from (select * from public.parent_reviews where status = 'published' order by coalesce(published_at, created_at) desc limit 100) r $$;
+  from (select * from public.parent_reviews where status = 'published' order by coalesce(published_at, created_at) desc limit 500) r $$;
 revoke execute on function public.public_parent_reviews() from public;
 grant execute on function public.public_parent_reviews() to anon, authenticated;
 
 commit;
-select 'تم ✓ – آراء وأسئلة أولياء الأمور جاهزة' as result;
+select 'تم ✓ – آراء وأسئلة أولياء الأمور وتقييم المدرسين جاهزين' as result;

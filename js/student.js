@@ -112,11 +112,11 @@ function teacherCard(t, sub, u) {
     </div></div>`;
 }
 function S_teacherProfile(tid) {
-  const t = tchById(tid); const rs = D.ratings.filter(r => r.teacherId === tid); const R = ratingOf(tid);
+  const t = tchById(tid); const rs = [...(typeof PR_teacherAsRatings === 'function' ? PR_teacherAsRatings(tid) : []), ...D.ratings.filter(r => r.teacherId === tid)]; const R = ratingOf(tid);
   modal(esc(tName(t)), `<div class="row" style="gap:16px;align-items:flex-start">${avatarHTML(t, 'xl')}<div style="flex:1"><p style="margin-top:0">${esc(LANG === 'ar' ? t.bio : (t.bioEn || t.bio))}</p>
     ${safeUrl(t.youtube) ? `<a class="btn ghost sm" href="${esc(safeUrl(t.youtube))}" target="_blank" rel="noopener noreferrer">${bicon('youtube', 16)} ${L('شاهد الفيديو التعريفي على يوتيوب', 'Watch intro video on YouTube')}</a>` : ''}</div></div>
     <hr class="sep"><h4 style="margin-bottom:8px">${L('آراء أولياء الأمور', 'Parent reviews')} ${stars(R.v)} <span class="small num">${R.v ? R.v.toFixed(1) : '—'}</span> <span class="small muted">(${R.n})</span></h4>
-    ${rs.length ? rs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">${stars(r.stars)} <span class="small muted">${esc(stuById(r.studentId)?.parent || '')}</span>${r.comment ? `<div class="small">${esc(r.comment)}</div>` : ''}</div>`).join('') : `<div class="muted small">${L('لا توجد تقييمات بعد', 'No reviews yet')}</div>`}`);
+    ${rs.length ? rs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">${stars(r.stars)} <span class="small muted">${esc(r.parent || stuById(r.studentId)?.parent || '')}</span>${r.comment ? `<div class="small">${esc(r.comment)}</div>` : ''}${r.reply ? `<div class="lp-rev-reply" style="margin:6px 0 0"><b>${L('رد الأكاديمية', 'Academy reply')}</b>${esc(r.reply)}</div>` : ''}</div>`).join('') : `<div class="muted small">${L('لا توجد تقييمات بعد', 'No reviews yet')}</div>`}`);
 }
 function S_openBooking(tid, sid) {
   const u = currentUser();

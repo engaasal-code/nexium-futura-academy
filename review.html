@@ -6,7 +6,7 @@
   <title>شاركنا رأيك – NEXIUM FUTURA ACADEMY</title>
   <meta name="description" content="قيّم تجربتك مع NEXIUM FUTURA ACADEMY أو اسألنا أي سؤال – من غير تسجيل دخول">
   <!-- صفحة التقييم الخارجية: ولي الأمر بيكتب رأيه من غير تسجيل، والرأي مش بيظهر غير بعد موافقة الإدارة -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0B2463">
   <meta property="og:title" content="شاركنا رأيك – NEXIUM FUTURA ACADEMY">
@@ -16,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261205h">
-  <link rel="stylesheet" href="css/review.css?v=20261205h">
+  <link rel="stylesheet" href="css/style.css?v=20261205i">
+  <link rel="stylesheet" href="css/review.css?v=20261205i">
 </head>
 <body class="rv-body">
   <main class="rv-wrap">
@@ -31,9 +31,20 @@
     </header>
 
     <section class="card rv-card" id="rv_form_card">
-      <div class="rv-seg" role="tablist">
-        <button type="button" class="on" data-kind="review" role="tab" aria-selected="true">⭐ تقييم</button>
-        <button type="button" data-kind="question" role="tab" aria-selected="false">❓ عندي سؤال</button>
+      <div class="rv-seg" role="tablist" id="rv_seg">
+        <button type="button" class="on" data-kind="review" role="tab" aria-selected="true">⭐ الأكاديمية</button>
+        <button type="button" data-kind="teacher" role="tab" aria-selected="false">👩‍🏫 مدرس</button>
+        <button type="button" data-kind="question" role="tab" aria-selected="false">❓ سؤال</button>
+      </div>
+
+      <!-- تقييم مدرس: اختيار المدرس (أو مدرس محدد من لينك المدرس) -->
+      <div class="field hidden" id="rv_teacher_field">
+        <label>اختار المدرس <b class="req"></b></label>
+        <div class="rv-tsel hidden" id="rv_tsel"></div>
+        <div id="rv_tpick">
+          <input class="input" id="rv_tq" placeholder="🔍 ابحث باسم المدرس أو المادة" autocomplete="off">
+          <div class="rv-tlist" id="rv_tlist"><div class="tiny muted">جاري تحميل المدرسين…</div></div>
+        </div>
       </div>
 
       <form id="rv_form" novalidate autocomplete="on">
@@ -107,7 +118,7 @@
   </main>
 
   <script src="js/vendor/supabase-2.119.2.js"></script>
-  <script src="js/config.js?v=20261205h"></script>
-  <script src="js/review-page.js?v=20261205h"></script>
+  <script src="js/config.js?v=20261205i"></script>
+  <script src="js/review-page.js?v=20261205i"></script>
 </body>
 </html>
