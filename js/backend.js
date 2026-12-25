@@ -17,7 +17,7 @@ const MAP = [
     skip: ['email', 'phone', 'pass', 'subjects', 'rateLocked'], ro: ['user_id'], special: 'teachers', priv: { table: 'teacher_private', fk: 'teacher_id', cols: { email: 'email', phone: 'phone', rates: 'rates', rateLocked: 'rate_locked' } } },
   { key: 'staff', table: 'staff', cols: { id: 'id', userId: 'user_id', name: 'name', email: 'email', role: 'role' }, skip: ['pass'], ro: ['user_id'] },
   { key: 'subjects', table: 'subjects', cols: { id: 'id', key: 'key', stage: 'stage', ar: 'ar', en: 'en', icon: 'icon', visible: 'visible', pps: 'pps', countryPps: 'country_pps', image: 'image' } },
-  { key: 'enrollments', table: 'enrollments', cols: { id: 'id', studentId: 'student_id', subjectId: 'subject_id', sessions: 'sessions', amount: 'amount', paid: 'paid', currency: 'currency', method: 'method', status: 'status', created: 'created', from: 'from_date', to: 'to_date', receipt: 'receipt', approvedBy: 'approved_by' } },
+  { key: 'enrollments', table: 'enrollments', cols: { id: 'id', studentId: 'student_id', subjectId: 'subject_id', sessions: 'sessions', amount: 'amount', paid: 'paid', currency: 'currency', method: 'method', status: 'status', created: 'created', from: 'from_date', to: 'to_date', receipt: 'receipt', approvedBy: 'approved_by', walletUsed: 'wallet_used' }, ro: ['wallet_used'] },
   { key: 'sessions', table: 'sessions', cols: { id: 'id', teacherId: 'teacher_id', subjectId: 'subject_id', studentId: 'student_id', enrollmentId: 'enrollment_id', start: 'start_at', dur: 'dur', status: 'status', zoom: 'zoom', objectives: 'objectives', material: 'material', assignment: 'assignment', recording: 'recording', attendedAt: 'attended_at' } },
   { key: 'homework', table: 'homework', cols: { id: 'id', sessionId: 'session_id', studentId: 'student_id', file: 'file', note: 'note', at: 'at', grade: 'grade', max: 'max', feedback: 'feedback', marked: 'marked', marksFile: 'marks_file', markedAt: 'marked_at' } },
   { key: 'evals', table: 'evals', cols: { id: 'id', studentId: 'student_id', teacherId: 'teacher_id', subjectId: 'subject_id', interaction: 'interaction', homework: 'homework', commitment: 'commitment', note: 'note', at: 'at' } },
@@ -27,10 +27,10 @@ const MAP = [
   { key: 'emails', table: 'emails', cols: { id: 'id', sessionId: 'session_id', to: 'to_email', type: 'type', subject: 'subject', body: 'body', at: 'send_at', status: 'status', read: 'read' }, noExtra: true, updateOnly: ['read'] },
   { key: 'payouts', table: 'payouts', cols: { id: 'id', teacherId: 'teacher_id', amount: 'amount', note: 'note', at: 'at' }, noExtra: true },
   { key: 'expenses', table: 'expenses', cols: { id: 'id', title: 'title', amount: 'amount', at: 'at' }, noExtra: true },
-  { key: 'withdrawals', table: 'withdrawals', cols: { id: 'id', studentId: 'student_id', enrollmentId: 'enrollment_id', reason: 'reason', note: 'note', refund: 'refund', date: 'date' }, noExtra: true },
+  { key: 'withdrawals', table: 'withdrawals', cols: { id: 'id', studentId: 'student_id', enrollmentId: 'enrollment_id', reason: 'reason', note: 'note', refund: 'refund', date: 'date', refundTo: 'refund_to' }, noExtra: true },
   { key: 'pages', table: 'pages', cols: { id: 'id', slug: 'slug', type: 'type', title: 'title', body: 'body', status: 'status', footer: 'footer', seo: 'seo', updated: 'updated' }, noExtra: true },
 ];
-const SETTING_KEYS = ['perms', 'countries', 'settings', 'methods', 'social', 'footerAbout', 'withdrawReasons', 'home'];
+const SETTING_KEYS = ['perms', 'countries', 'settings', 'methods', 'social', 'footerAbout', 'withdrawReasons', 'home', 'walletCfg'];
 const stable = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
 
 function toRow(m, o) {
@@ -50,7 +50,7 @@ function privRow(m, o) {
 function fromRow(m, r) {
   const o = {}; Object.entries(m.cols).forEach(([f, c]) => { if (r[c] !== undefined) o[f] = r[c] === null ? (['name', 'parent', 'bio', 'note', 'objectives', 'material', 'assignment', 'recording', 'feedback', 'zoom', 'comment'].includes(f) ? '' : null) : r[c]; });
   if (r.extra) Object.assign(o, r.extra);
-  ['amount', 'paid', 'refund', 'grade', 'max', 'baseRating'].forEach(f => { if (typeof o[f] === 'string' && o[f].trim() !== '' && !isNaN(+o[f])) o[f] = +o[f]; }); // (الصف الدراسي 'G11' يفضل نص)
+  ['amount', 'paid', 'refund', 'grade', 'max', 'baseRating', 'walletUsed'].forEach(f => { if (typeof o[f] === 'string' && o[f].trim() !== '' && !isNaN(+o[f])) o[f] = +o[f]; }); // (الصف الدراسي 'G11' يفضل نص)
   if (o.from && typeof o.from === 'string') o.from = o.from.slice(0, 10); if (o.to && typeof o.to === 'string') o.to = o.to.slice(0, 10);
   return o;
 }
@@ -82,6 +82,7 @@ async function liveLoad() {
   if (LIVE.profile?.role === 'ceo') { const rr = await sb.rpc('list_reset_requests'); N.resets = Array.isArray(rr.data) ? rr.data : []; } else N.resets = [];
   if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role)) { const vs = await sb.rpc('visit_stats'); N.visits = Array.isArray(vs.data) ? vs.data : null; }
   if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role) && typeof feedLoad === 'function') await feedLoad(sb);   // التنبيهات (js/feed.js)
+  if (LIVE.profile?.role !== 'teacher' && typeof WL_load === 'function') await WL_load(N);   // المحفظة والفواتير (js/wallet.js)
   N.pubReviews = await prLoadPublic(sb);
   if (['supervisor', 'principal', 'ceo'].includes(LIVE.profile?.role)) N.parentReviews = await prLoadAdmin(sb);   // كل الآراء للمراجعة (null = لسه ماتشغّلش ملف parent_reviews.sql)
   D = N; takeSnapshot();
@@ -142,7 +143,10 @@ function liveErr(msg) {
     ['BAD_FILE', L('الملف مش مقبول – ارفعه تاني', 'File not accepted – please upload again')], ['CONTACT_NOT_ALLOWED', L('غير مسموح بكتابة بيانات تواصل', 'Contact details are not allowed')],
     ['INVITE_CODE', L('كود التفعيل غلط – اطلب كود جديد من الإدارة', 'Wrong activation code – ask the admin for a new one')], ['Database error saving new user', L('كود التفعيل غلط أو البريد مش مسجّل', 'Wrong activation code or email not registered')],
     ['PACKAGE_EXPIRED', L('صلاحية الباقة انتهت – جدّد الباقة', 'The package has expired – please renew')], ['NOT_YOUR_CHILD', L('الطالب ده مش مسجّل في حسابك', 'This student is not on your account')], ['TOO_MANY_CHILDREN', L('وصلت للحد الأقصى لعدد الأولاد', 'Maximum number of children reached')],
-    ['TOO_MANY_PENDING', L('عندك طلبات دفع كتير بانتظار المراجعة', 'Too many payments awaiting review')], ['REQUEST_CLOSED', L('الطلب ده اتقفل', 'This request is closed')], ['NO_INVITE', L('الحساب ده اتفعّل بالفعل', 'This account is already activated')], ['NO_EMAIL', L('المدرس ده مالوش بريد مسجّل', 'This teacher has no email')], ['NOT_ALLOWED', L('العملية دي مش مسموحة', 'Not allowed')], ['Could not find the function', L('محتاج تحديث قاعدة البيانات – شغّل NEXIUM_DB_UPDATE_v4.sql في Supabase', 'Database update needed – run NEXIUM_DB_UPDATE_v4.sql in Supabase')],
+    ['TOO_MANY_PENDING', L('عندك طلبات دفع كتير بانتظار المراجعة', 'Too many payments awaiting review')], ['REQUEST_CLOSED', L('الطلب ده اتقفل', 'This request is closed')], ['NO_INVITE', L('الحساب ده اتفعّل بالفعل', 'This account is already activated')], ['NO_EMAIL', L('المدرس ده مالوش بريد مسجّل', 'This teacher has no email')], ['NOT_ALLOWED', L('العملية دي مش مسموحة', 'Not allowed')], ['Could not find the function', L('محتاج تحديث قاعدة البيانات – شغّل آخر ملف NEXIUM_DB_UPDATE في Supabase', 'Database update needed – run the latest NEXIUM_DB_UPDATE file in Supabase')],
+    ['WALLET_BALANCE', L('الرصيد في المحفظة مش كفاية', 'Not enough wallet balance')], ['PRICE_CHANGED', L('السعر اتغيّر – افتح الاشتراك تاني وشوف السعر الجديد', 'The price has changed – reopen checkout to see the new price')],
+    ['ALREADY_COMPENSATED', L('الحصة دي اتعوّض عنها قبل كده', 'This session has already been compensated')], ['NOTE_REQUIRED', L('اكتب بيان للحركة (3 أحرف على الأقل)', 'Write a note (3+ characters)')], ['BAD_AMOUNT', L('المبلغ مش صحيح', 'Invalid amount')],
+    ['REFUND_TOO_BIG', L('المبلغ المسترد أكبر من المدفوع', 'The refund is larger than what was paid')], ['REFUND_CASH_LIMIT', L('الجزء المدفوع من المحفظة بيرجع للمحفظة بس', 'The part paid from the wallet can only go back to the wallet')], ['RECORD_LOCKED', L('السجل المالي مايتعدلش ولا يتمسحش', 'Financial records cannot be changed or deleted')],
     ['rate limit', L('محاولات كتير – استنى شوية وجرّب تاني', 'Too many attempts – wait a bit and retry')], ['Failed to fetch', L('مفيش اتصال بالإنترنت أو السيرفر', 'No connection to the server')], ['duplicate key', L('البيانات دي موجودة بالفعل', 'This already exists')]];
   const f = T.find(([k]) => m.toLowerCase().includes(k.toLowerCase())); return f ? f[1] : L('حصل خطأ: ', 'Error: ') + m;
 }
@@ -213,6 +217,7 @@ function liveRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions' }, bump)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'enrollments' }, bump).subscribe();
   if (typeof feedRealtime === 'function') feedRealtime();   // التنبيهات اللحظية للإدارة (js/feed.js)
+  if (typeof WL_realtime === 'function') WL_realtime(bump);   // رصيد المحفظة لحظياً (js/wallet.js)
 }
 
 /* ---------- replace demo actions with server actions ---------- */
@@ -265,7 +270,8 @@ if (LIVE.on) {
       `<button class="btn" onclick="closeModal();go('schedule')">${L('عرض جدولي', 'View my schedule')}</button>`);
   };
   S_pay = async function () {
-    const c = window.__ck; if (!c.fileObj) return toast(L('ارفع صورة الإيصال الأول', 'Please upload the receipt'), 'bad');
+    const c = window.__ck; if (c.wallet > 0) return WL_payWallet(c);
+    if (!c.fileObj) return toast(L('ارفع صورة الإيصال الأول', 'Please upload the receipt'), 'bad');
     toast(L('جاري رفع الإيصال…', 'Uploading receipt…'));
     const path = await liveUpload('receipts', c.fileObj); if (!path) return;
     const { error } = await LIVE.sb.rpc('request_package', { p_subject: c.sid, p_sessions: c.n, p_method: c.method, p_receipt: path, p_student: currentUser().id });

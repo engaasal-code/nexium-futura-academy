@@ -52,7 +52,7 @@ function monthStats(off) {
   const days = new Date(y, m + 1, 0).getDate(); const daily = Array(days).fill(0);
   let visits = 0, visitors = 0;
   (D.visits || []).forEach(v => { const [yy, mm, dd] = String(v.day).slice(0, 10).split('-').map(Number); if (yy === y && mm - 1 === m) { visits += +v.visits || 0; visitors += +v.visitors || 0; daily[dd - 1] += +v.visits || 0; } });
-  let sales = 0; D.enrollments.forEach(e => { const p = toSAR(+e.paid || 0, e.currency); if (p > 0 && inM(e.from || e.created)) sales += p; });
+  let sales = 0; D.enrollments.forEach(e => { const p = toSAR(cashPaid(e), e.currency); if (p > 0 && inM(e.from || e.created)) sales += p; });
   const orders = D.enrollments.filter(e => inM(e.created)).length;
   const label = ref.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
   return { y, m, visits, visitors, sales, orders, daily, label, days };
@@ -76,7 +76,7 @@ function AD_monthSummary() {
   const goal = +(D.settings.monthGoal || 0); const pct = goal ? S.sales / goal : 0;
   const tile = (ic, cls, v, l, extra = '', onclick = '') => `<div class="ms-tile" ${onclick ? `onclick="${onclick}" style="cursor:pointer"` : ''}><div class="ms-ic ic ${cls}">${icon(ic)}</div><div><div class="ms-v">${v}</div><div class="ms-l">${l} ${extra}</div></div></div>`;
   const maxD = Math.max(1, ...S.daily); const today = MS.off === 0 ? new Date().getDate() : S.days;
-  const allSales = D.enrollments.reduce((a, e) => a + toSAR(+e.paid || 0, e.currency), 0);
+  const allSales = D.enrollments.reduce((a, e) => a + toSAR(cashPaid(e), e.currency), 0);
   const allVisits = (D.visits || []).reduce((a, v) => a + (+v.visits || 0), 0);
   const todayV = (D.visits || []).find(v => String(v.day).slice(0, 10) === riyadhDay());
   return `<div class="card ms-card"><div class="ms-head"><div><h2>${L('ملخص الشهر', 'Month summary')}</h2><div class="tiny muted">${L('آخر تحديث:', 'Updated:')} ${Date.now() - MS.at < 60000 ? L('الآن', 'just now') : relTime(new Date(MS.at).toISOString())} <button class="btn link tiny" onclick="AD_msRefresh()" title="${L('تحديث', 'Refresh')}">${icon('refresh')}</button></div></div>
