@@ -862,6 +862,10 @@ html[data-theme=dark] img.th-l{display:none!important}
 .inv-s .b{background:#F4F6FB;font-weight:700;border-radius:8px}
 html[data-theme=dark] .modal .inv{border-radius:12px;padding:18px}
 #printbox{display:none}
+.inv-to .inv-in{display:inline;font-size:inherit}
+.inv-f{margin-top:22px;padding-top:12px;border-top:1px solid #E3E7F0;text-align:center;color:#66708A}
+.ii-row{display:grid;grid-template-columns:minmax(0,1fr) 80px 120px auto;gap:8px;margin-bottom:8px}
+@media(max-width:560px){.ii-row{grid-template-columns:1fr 1fr auto;padding-bottom:8px;border-bottom:1px solid var(--line)}.ii-row>:first-child{grid-column:1/-1}.inv-t{font-size:12.5px}.inv-t th,.inv-t td{padding:8px 6px}}
 @media(max-width:860px){.wl-top{grid-template-columns:1fr 1fr}.wl-card{grid-column:1/-1}}
 @media(max-width:480px){.wl-top{gap:10px}.wl-top .stat{flex-direction:column;align-items:flex-start}.wl-top .stat .v{font-size:17px}.inv-h img{height:64px}.inv-n h2{font-size:20px}.wl-strip .btn{width:100%}}
 @media print{
