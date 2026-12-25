@@ -1,0 +1,63 @@
+/* المدرس الافتراضي (js/ai-teacher.js) – نفس ألوان المنصة من style.css */
+.ait-note{margin:0 0 14px}
+.ait-list{display:grid;gap:12px}.ait-list .card+.card{margin-top:0}
+.ait-l{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ait-l-m{flex:1;min-width:220px}
+.ait-meta{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:4px}.ait-meta svg{width:14px;height:14px;vertical-align:-2px}
+.ait-acts{display:flex;gap:6px;flex-wrap:wrap}
+.ait-face{width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--navy-soft);flex:none}.ait-face svg{display:block;width:100%;height:100%}.ait-face.big{width:120px;height:120px}
+.ait-mouth{opacity:0}
+.ait-range{width:100%;height:32px;accent-color:var(--gold)}.ait-min{color:var(--link);font-size:15px}
+.ait-mat{min-height:180px}.ait-bad{color:var(--bad);font-weight:600}
+.ait-steps{display:grid;gap:10px}.ait-step{display:flex;gap:10px;align-items:flex-start}
+.ait-sn{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;flex:none;margin-top:5px}
+.ait-sb{flex:1;min-width:0;display:grid;gap:6px}.ait-sr{display:flex;gap:6px;align-items:center}.ait-sr .num{width:70px;flex:none}.ait-sb textarea.input{min-height:56px}
+.ait-h{margin:16px 0 6px}.ait-h summary{cursor:pointer;font-weight:600}
+.ait-v button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
+.ait-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}
+.ait-pick label{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13.5px;font-weight:400;color:var(--text);cursor:pointer}.ait-ck{cursor:pointer;flex-wrap:nowrap}
+.ait-foot{position:sticky;bottom:0;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:14px 0;margin-top:16px;border-top:1px solid var(--line);z-index:5}
+.ait-setup{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:14px}.ait-setup li{display:flex;gap:12px}.ait-st{width:32px;height:32px;border-radius:50%;background:var(--warn-soft);color:var(--warn);display:flex;align-items:center;justify-content:center;flex:none}.ait-setup .ok .ait-st{background:var(--ok-soft);color:var(--ok)}
+.ait-rep ul,.ait-pre ul{margin:4px 0;padding-inline-start:20px}.ait-rep li{margin-bottom:6px}.ait-sum{font-size:16px}.ait-rep p{margin:6px 0 10px}
+.ait-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.ait-kp>div{background:var(--surface-2);border-radius:12px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}.ait-kp b{font-size:24px;color:var(--heading);line-height:1.1}.ait-kp span:not(.pill){font-size:12px;color:var(--muted)}
+.ait-g{gap:8px 26px}.ait-alert{background:var(--bad-soft);color:var(--bad);margin:10px 0}
+.ait-tr{display:grid;gap:8px;margin-top:10px}.ait-tr>div{background:var(--surface-2);border-radius:12px;padding:8px 12px;max-width:85%;justify-self:start}.ait-tr .me{background:var(--navy);color:#fff;justify-self:end}.ait-tr .sys{background:none;color:var(--muted);font-size:12px;justify-self:center}
+.ait-pre{display:flex;gap:18px;align-items:center}.ait-consent{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:12px;padding:12px;margin-top:12px;font-size:13px;cursor:pointer}.ait-consent input,.ait-ck input,.ait-pick input{width:18px;height:18px;flex:none;accent-color:var(--navy)}
+
+/* ---------- غرفة الحصة: سبورة خضرا في فصل، والمدرس جنبها ---------- */
+html.ait-lock{overflow:hidden}
+#aitRoom{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;background:#0B2463;color:#fff;font-size:16px}
+#aitRoom header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:#06173F}
+.ait-t{flex:1;min-width:0;display:flex;flex-direction:column}.ait-t b,.ait-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ait-t span{font-size:13px;color:#C9D3EE}
+.ait-time{text-align:center;font-weight:700}.ait-time i{display:block;width:120px;height:5px;border-radius:5px;background:#24407F;overflow:hidden;margin-top:3px}.ait-time u{display:block;height:100%;background:#E9BC45;width:0}
+#aitRoom main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(190px,280px) minmax(0,1fr);gap:24px;padding:20px 24px 8px;width:100%;max-width:1240px;margin:0 auto}
+.ait-who{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;gap:2px}.ait-who .tiny{color:#C9D3EE}
+.ait-who .ait-face{width:min(100%,250px);height:auto;aspect-ratio:1/1;background:#2D55C4;margin-bottom:8px;box-shadow:0 0 0 0 #E9BC45;transition:box-shadow .25s}
+[data-st=talk] .ait-who .ait-face{box-shadow:0 0 0 6px #E9BC45}[data-st=listen] .ait-who .ait-face{box-shadow:0 0 0 6px #4CC79A}
+#ar_face .ait-mouth{transform-box:fill-box;transform-origin:center;transform:scaleY(var(--m,0));transition:transform .07s linear}
+[data-st=talk] #ar_face .ait-mouth{opacity:1}[data-st=talk] #ar_face .ait-smile{opacity:0}
+.ait-eyes{transform-box:fill-box;transform-origin:center;animation:aitBlink 4.6s infinite}@keyframes aitBlink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+.ait-board{background:#17503D;border:10px solid #A8763E;border-radius:10px;padding:22px 26px;overflow:auto;display:flex;flex-direction:column}
+.ait-board h2{color:#F6E2A6;font-size:26px;margin-bottom:12px}
+.ait-bi{display:flex;justify-content:space-between;align-items:baseline;gap:4px 20px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.22);animation:aitIn .35s backwards;animation-delay:calc(var(--k)*.12s)}@keyframes aitIn{from{opacity:0;transform:translateY(8px)}}
+.ait-bi b{font-size:clamp(20px,2.4vw,30px);line-height:1.35}.ait-bi span{font-size:clamp(16px,1.7vw,20px);color:#D5EBDD}
+#ar_ask{margin-top:auto;padding-top:14px;position:sticky;bottom:-22px;background:#17503D;padding-bottom:22px;margin-bottom:-22px}#ar_ask:empty{display:none}#ar_ask p{margin:0 0 10px;font-size:19px;font-weight:600;color:#F6E2A6}
+.ait-ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.ait-ch button{border:0;border-radius:12px;padding:13px;min-height:48px;background:#fff;color:#06173F;font-weight:700;font-size:17px;cursor:pointer}.ait-ch button:hover{background:#F6E2A6}.ait-ch button:disabled{opacity:.55}
+.ait-sub{margin:0 auto;padding:6px 24px;max-width:1000px;min-height:64px;max-height:110px;overflow:auto;text-align:center;font-size:18px;line-height:1.55}
+#aitRoom footer{background:#06173F;padding:10px 20px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center}
+.ait-state{font-size:14px;color:#C9D3EE;min-height:24px;text-align:center}[data-st=listen] .ait-state{color:#7FE0BB;font-weight:600}[data-st=err] .ait-state{color:#fff}.ait-state .btn.ghost{color:#fff}
+.ait-ctl{display:flex;align-items:center;gap:18px}.ait-lang{min-width:84px;min-height:44px;border:1px solid #4766B4;border-radius:22px;background:none;color:#fff;cursor:pointer}
+.ait-mic{width:72px;height:72px;border-radius:50%;border:0;background:#E9BC45;color:#06173F;cursor:pointer;display:flex;align-items:center;justify-content:center}.ait-mic svg{width:32px;height:32px}.ait-mic[hidden],.ait-lang[hidden]{display:none}
+[data-st=listen] .ait-mic{background:#4CC79A;animation:aitPulse 1.4s infinite}@keyframes aitPulse{0%{box-shadow:0 0 0 0 rgba(76,199,154,.6)}100%{box-shadow:0 0 0 22px rgba(76,199,154,0)}}[data-st=think] .ait-mic{opacity:.45}
+#ar_form{display:flex;gap:8px;width:min(100%,560px)}#ar_form input{flex:1;min-width:0;border:1px solid #4766B4;border-radius:12px;background:#12306F;color:#fff;padding:10px 14px;font-size:16px;outline-offset:2px}#ar_form input::placeholder{color:#B7C4E6}#aitRoom .btn.gold{color:#06173F}
+#aitRoom :focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ait-done{margin:auto;padding:24px 16px;width:min(100%,860px);max-height:100%;overflow:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}.ait-done>*{flex:none}.ait-done h2{color:#fff;font-size:28px}.ait-done .card{text-align:start;color:var(--text);margin-bottom:10px}#ar_res{width:100%}
+@media(max-width:760px){
+  #aitRoom header{padding:8px 12px;gap:10px}.ait-time i{width:70px}
+  #aitRoom main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:10px 12px 4px}
+  .ait-who{flex-direction:row;justify-content:flex-start;gap:10px}.ait-who .ait-face{width:76px;margin:6px}.ait-board{padding:14px;border-width:7px}#ar_ask{bottom:-14px;padding-bottom:14px;margin-bottom:-14px}#ar_ask p{margin-bottom:6px;font-size:17px}.ait-ch{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ait-ch button{padding:8px;min-height:44px;font-size:15px}.ait-board h2{font-size:21px}
+  .ait-sub{font-size:16px;padding:4px 14px;max-height:84px}.ait-mic{width:62px;height:62px}#aitRoom footer{padding-inline:12px}
+  .ait-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.ait-pre{flex-direction:column;align-items:flex-start}.ait-foot .btn{flex:1}
+}
+@media(max-height:620px){.ait-who .ait-face{width:110px}.ait-sub{min-height:36px;max-height:60px}.ait-mic{width:54px;height:54px}}
+@media(prefers-reduced-motion:reduce){#aitRoom *,.ait-eyes{animation:none!important}}
+@media print{body.ait-print #app,body.ait-print .modal-f,body.ait-print .x-btn,body.ait-print .toasts{display:none!important}body.ait-print .ov{position:static;display:block;background:none;padding:0}body.ait-print .modal{max-height:none;max-width:none;box-shadow:none;overflow:visible}body.ait-print *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

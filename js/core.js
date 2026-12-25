@@ -105,6 +105,8 @@ const PERM_GROUPS = [
   { ar: 'المحتوى', en: 'Content', items: [
     ['cnt.subjects', 'إظهار / إخفاء المواد', 'Show / hide subjects'], ['cnt.summer', 'إدارة كورسات الصيف', 'Manage summer courses'],
     ['cnt.pages', 'إدارة الصفحات التعريفية ونشرها', 'Manage & publish site pages'], ['cnt.home', 'تعديل واجهة الموقع (الصور والنصوص)', 'Edit the homepage (images & text)'], ['cnt.social', 'تعديل روابط السوشيال وبيانات التواصل', 'Edit social links & contact info'], ['cnt.reviews', 'مراجعة ونشر آراء وأسئلة أولياء الأمور والرد عليها', 'Review, publish & reply to parent reviews and questions']] },
+  { ar: 'المدرس الافتراضي', en: 'AI teacher', items: [
+    ['ai.manage', 'إعداد حصص المدرس الافتراضي', 'Set up AI teacher lessons'], ['ai.reports', 'عرض تقارير المدرس الافتراضي ونص الحصص', 'View AI teacher reports & transcripts']] },
   { ar: 'التواصل', en: 'Communication', items: [
     ['com.chat', 'المحادثة مع أولياء الأمور', 'Chat with parents'], ['com.monitor', 'مراقبة كل المحادثات', 'Monitor all chats'], ['com.emails', 'عرض سجل الإيميلات', 'View email log']] },
   { ar: 'النظام', en: 'System', items: [
@@ -121,7 +123,7 @@ function defaultPerms() {
   const all = PERM_GROUPS.flatMap(g => g.items.map(i => i[0]));
   const on = {
     teacher: ['stu.view', 'stu.add', 'ses.slots', 'ses.assign', 'ses.attend', 'ses.zoom', 'hw.assign', 'hw.grade', 'ev.enter', 'ev.cert', 'com.chat'],
-    supervisor: ['stu.view', 'stu.add', 'stu.edit', 'tch.view', 'ses.slots', 'ses.assign', 'ses.attend', 'ses.zoom', 'ses.cancel', 'ses.viewall', 'hw.assign', 'hw.grade', 'hw.delete', 'ev.enter', 'ev.edit', 'ev.cert', 'com.chat', 'com.monitor', 'com.emails'],
+    supervisor: ['stu.view', 'stu.add', 'stu.edit', 'tch.view', 'ses.slots', 'ses.assign', 'ses.attend', 'ses.zoom', 'ses.cancel', 'ses.viewall', 'hw.assign', 'hw.grade', 'hw.delete', 'ev.enter', 'ev.edit', 'ev.cert', 'com.chat', 'com.monitor', 'com.emails', 'ai.reports'],
     principal: all.filter(p => !['sys.perms', 'sys.staff', 'fin.profit', 'fin.prices', 'fin.methods', 'fin.wallet'].includes(p)),
     ceo: all,
   };

@@ -21,13 +21,14 @@ function studentShell(u) {
     { v: 'courses', i: 'book', t: L('حصصي وموادي', 'My courses & history') },
     { v: 'prices', i: 'layers', t: L('المواد والأسعار', 'Subjects & prices') },
     { v: 'recordings', i: 'video', t: L('تسجيلات حصصي', 'My recordings'), b: recN || '' },
+    ...(AIT_on() ? [{ v: 'aiteacher', i: 'bot', t: L('المدرس الافتراضي', 'AI teacher') }] : []),
     { v: 'report', i: 'chart', t: L('تقرير الأداء والشهادات', 'Performance & certificates') },
     { v: 'chat', i: 'chat', t: L('الرسائل مع المدرسين', 'Messages with teachers'), b: unreadMsg || '' },
     { v: 'payments', i: 'wallet', t: L('مدفوعاتي', 'My transactions') },
     ...(WL_on() ? [{ v: 'wallet', i: 'purse', t: L('المحفظة والفواتير', 'Wallet & invoices') }] : []),
     { v: 'settings', i: 'gear', t: L('الإعدادات', 'Settings') },
   ];
-  const views = { home: S_home, book: S_book, schedule: S_schedule, courses: S_courses, prices: S_prices, report: S_report, chat: S_chat, payments: S_payments, settings: S_settings, session: S_session, family: S_family, recordings: S_recordings, wallet: (...a) => S_wallet(...a) };
+  const views = { home: S_home, book: S_book, schedule: S_schedule, courses: S_courses, prices: S_prices, report: S_report, chat: S_chat, payments: S_payments, settings: S_settings, session: S_session, family: S_family, recordings: S_recordings, wallet: (...a) => S_wallet(...a), aiteacher: (...a) => S_aiTeacher(...a) };
   const body = (views[APP.view] || S_home)(u);
   const band = !u.confirmed ? `<div class="band">${icon('mail')} ${L('أكّد بريدك الإلكتروني', 'Confirm your email')} <b class="num">${esc(u.email)}</b> ${L('عشان توصلك لينكات الحصص', 'to receive session links')} <button class="btn sm" onclick="S_resendConfirm()">${L('إعادة الإرسال', 'Resend')}</button> <button class="btn sm ghost" style="background:#fff" onclick="S_confirmEmail()">${L('محاكاة: فتح رسالة التأكيد', 'Demo: open confirmation email')}</button></div>` : '';
   return `${band}${headerHTML(u)}<div class="cta-band" onclick="go('book')">${icon('calPlus')} ${L('احجز حصتك الجاية', 'Book your next session')} <b>←</b></div>

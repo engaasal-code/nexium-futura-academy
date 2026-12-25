@@ -1,0 +1,4 @@
+# لو بتنشر الدالة من الـ CLI: supabase functions deploy ai-teacher
+# الدالة بتتأكد من حساب المستخدم بنفسها، فالفحص التلقائي مقفول (مفاتيح sb_publishable الجديدة مش JWT)
+[functions.ai-teacher]
+verify_jwt = false
