@@ -17,6 +17,7 @@ function adminShell(u) {
     { v: 'schedule', i: 'cal', t: L('جداول الحصص', 'Schedules'), p: 'ses.viewall' },
     { v: 'ratings', i: 'star', t: L('تقييمات المدرسين', 'Teacher ratings'), p: 'tch.view' },
     { v: 'previews', i: 'chat', t: L('آراء وأسئلة أولياء الأمور', 'Parent reviews & questions'), p: 'cnt.reviews', b: (typeof PR_pending === 'function' && PR_pending()) || '' },
+    ...(AIT_on() ? [{ v: 'aiteacher', i: 'bot', t: L('المدرس الافتراضي', 'AI teacher'), p: '__ait' }] : []),
     { v: 'subjects', i: 'layers', t: L('المراحل والمواد', 'Stages & subjects'), p: 'cnt.subjects' },
     { grp: L('الإعدادات', 'Settings') }, { v: 'currency', i: 'globe', t: L('الأسعار والعملات', 'Prices & currencies'), p: 'fin.prices' },
     { v: 'methods', i: 'card', t: L('طرق الدفع', 'Payment methods'), p: 'fin.methods' },
@@ -30,10 +31,10 @@ function adminShell(u) {
     { v: 'emails', i: 'mail', t: L('سجل الإيميلات', 'Email log'), p: 'com.emails' },
     { v: 'resets', i: 'lock', t: L('طلبات استعادة كلمة المرور', 'Password reset requests'), p: '__ceo', b: (D.resets || []).filter(r => r.status === 'pending').length || '' },
   ];
-  const okP = p => p === '__wal' ? (can('fin.dash') || can('fin.wallet')) : p === '__ceo' ? (IS_LIVE && APP.adminRole === 'ceo') : can(p);
+  const okP = p => p === '__ait' ? (can('ai.manage') || can('ai.reports')) : p === '__wal' ? (can('fin.dash') || can('fin.wallet')) : p === '__ceo' ? (IS_LIVE && APP.adminRole === 'ceo') : can(p);
   const items = all.filter(i => i.grp || !i.p || okP(i.p));
   const cleaned = items.filter((it, i) => !(it.grp && (!items[i + 1] || items[i + 1].grp)));
-  const views = { overview: AD_overview, finance: AD_finance, profit: AD_profit, payments: AD_payments, payouts: AD_payouts, students: AD_students, teachers: AD_teachers, schedule: AD_schedule, ratings: AD_ratings, subjects: AD_subjects, currency: AD_currency, methods: AD_methods, pages: AD_pages, social: AD_social, perms: AD_perms, staff: AD_staff, monitor: AD_monitor, emails: AD_emails, home: AD_home, resets: AD_resets, security: AD_security, previews: (...a) => AD_previews(...a), wallet: (...a) => AD_wallet(...a) };
+  const views = { overview: AD_overview, finance: AD_finance, profit: AD_profit, payments: AD_payments, payouts: AD_payouts, students: AD_students, teachers: AD_teachers, schedule: AD_schedule, ratings: AD_ratings, subjects: AD_subjects, currency: AD_currency, methods: AD_methods, pages: AD_pages, social: AD_social, perms: AD_perms, staff: AD_staff, monitor: AD_monitor, emails: AD_emails, home: AD_home, resets: AD_resets, security: AD_security, previews: (...a) => AD_previews(...a), wallet: (...a) => AD_wallet(...a), aiteacher: (...a) => AD_aiTeacher(...a) };
   const cur = all.find(i => i.v === APP.view);
   const allowed = !cur || !cur.p || okP(cur.p);
   const roleBar = `<div class="role-bar">${icon('shield')} ${L('داخل بصلاحيات:', 'Signed in with role:')} <b>${roleName(APP.adminRole)}</b> <span class="sp" style="flex:1"></span>
