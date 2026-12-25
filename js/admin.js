@@ -10,6 +10,7 @@ function adminShell(u) {
     { grp: L('المالية', 'Finance') }, { v: 'finance', i: 'pie', t: L('الداشبورد المالي', 'Financial dashboard'), p: 'fin.dash' },
     { v: 'profit', i: 'trend', t: L('صافي الربح', 'Net profit'), p: 'fin.profit' },
     { v: 'payments', i: 'wallet', t: L('المدفوعات والاشتراكات', 'Payments & subscriptions'), p: 'fin.dash', b: pend || '' },
+    { v: 'wallet', i: 'purse', t: L('المحفظة والفواتير', 'Wallets & invoices'), p: '__wal' },
     { v: 'payouts', i: 'coin', t: L('مستحقات المدرسين', 'Teacher payouts'), p: 'fin.payout' },
     { grp: L('الأكاديمية', 'Academy') }, { v: 'students', i: 'users', t: L('الطلاب', 'Students'), p: 'stu.view' },
     { v: 'teachers', i: 'cap', t: L('المدرسين', 'Teachers'), p: 'tch.view' },
@@ -29,10 +30,10 @@ function adminShell(u) {
     { v: 'emails', i: 'mail', t: L('سجل الإيميلات', 'Email log'), p: 'com.emails' },
     { v: 'resets', i: 'lock', t: L('طلبات استعادة كلمة المرور', 'Password reset requests'), p: '__ceo', b: (D.resets || []).filter(r => r.status === 'pending').length || '' },
   ];
-  const okP = p => p === '__ceo' ? (IS_LIVE && APP.adminRole === 'ceo') : can(p);
+  const okP = p => p === '__wal' ? (can('fin.dash') || can('fin.wallet')) : p === '__ceo' ? (IS_LIVE && APP.adminRole === 'ceo') : can(p);
   const items = all.filter(i => i.grp || !i.p || okP(i.p));
   const cleaned = items.filter((it, i) => !(it.grp && (!items[i + 1] || items[i + 1].grp)));
-  const views = { overview: AD_overview, finance: AD_finance, profit: AD_profit, payments: AD_payments, payouts: AD_payouts, students: AD_students, teachers: AD_teachers, schedule: AD_schedule, ratings: AD_ratings, subjects: AD_subjects, currency: AD_currency, methods: AD_methods, pages: AD_pages, social: AD_social, perms: AD_perms, staff: AD_staff, monitor: AD_monitor, emails: AD_emails, home: AD_home, resets: AD_resets, security: AD_security, previews: (...a) => AD_previews(...a) };
+  const views = { overview: AD_overview, finance: AD_finance, profit: AD_profit, payments: AD_payments, payouts: AD_payouts, students: AD_students, teachers: AD_teachers, schedule: AD_schedule, ratings: AD_ratings, subjects: AD_subjects, currency: AD_currency, methods: AD_methods, pages: AD_pages, social: AD_social, perms: AD_perms, staff: AD_staff, monitor: AD_monitor, emails: AD_emails, home: AD_home, resets: AD_resets, security: AD_security, previews: (...a) => AD_previews(...a), wallet: (...a) => AD_wallet(...a) };
   const cur = all.find(i => i.v === APP.view);
   const allowed = !cur || !cur.p || okP(cur.p);
   const roleBar = `<div class="role-bar">${icon('shield')} ${L('داخل بصلاحيات:', 'Signed in with role:')} <b>${roleName(APP.adminRole)}</b> <span class="sp" style="flex:1"></span>
@@ -43,9 +44,9 @@ function adminShell(u) {
 
 /* ---------- finance engine ---------- */
 function finance() {
-  const E = D.enrollments.map(e => ({ ...e, aSAR: toSAR(e.amount, e.currency), pSAR: toSAR(e.paid, e.currency) }));
-  const refunds = D.withdrawals.reduce((a, w) => { const e = D.enrollments.find(x => x.id === w.enrollmentId); return a + (e ? toSAR(w.refund || 0, e.currency) : 0); }, 0);
-  const collected = E.reduce((a, e) => a + e.pSAR, 0);
+  const E = D.enrollments.map(e => ({ ...e, aSAR: toSAR(e.amount, e.currency), pSAR: toSAR(e.paid, e.currency), cSAR: toSAR(cashPaid(e), e.currency) }));   // cSAR = فلوس فعلية من غير رصيد المحفظة
+  const refunds = D.withdrawals.filter(w => w.refundTo !== 'wallet').reduce((a, w) => { const e = D.enrollments.find(x => x.id === w.enrollmentId); return a + (e ? toSAR(w.refund || 0, e.currency) : 0); }, 0);
+  const collected = E.reduce((a, e) => a + e.cSAR, 0);
   const outstanding = E.filter(e => ['partial', 'pending'].includes(e.status)).reduce((a, e) => a + (e.aSAR - e.pSAR), 0);
   const rate = (tid, sid) => (tchById(tid)?.subjects.find(x => x.id === sid) || {}).rate || 0;
   const perSub = {}, perT = {};
@@ -101,7 +102,7 @@ function AD_finance() {
     <div class="stat" style="cursor:pointer" onclick="AD.payFilter='partial';go('payments')"><div class="ic warn">${icon('clock')}</div><div><div class="v num">${ps.due.length}</div><div class="l">${L('متبقي عليه مبلغ', 'Still owe')}</div></div></div>
     <div class="stat" style="cursor:pointer" onclick="AD.payFilter='pending';go('payments')"><div class="ic info">${icon('wallet')}</div><div><div class="v num">${ps.pending.length}</div><div class="l">${L('تحويل بانتظار الاعتماد', 'Transfer pending')}</div></div></div>
     <div class="stat" style="cursor:pointer" onclick="AD.payFilter='withdrawn';go('payments')"><div class="ic bad">${icon('door')}</div><div><div class="v num">${ps.withdrawn.length + D.withdrawals.filter(w => !ps.withdrawn.some(s => s.id === w.studentId)).length}</div><div class="l">${L('حالات انسحاب', 'Withdrawals')}</div></div></div></div>
-  <div class="grid g3 sec"><div class="card"><div class="small muted">${L('إجمالي المحصّل', 'Collected')}</div><div class="kpi-big">${rep(F.collected)}</div></div><div class="card"><div class="small muted">${L('مبالغ لم تُحصّل بعد', 'Not yet collected')}</div><div class="kpi-big" style="color:var(--warn)">${rep(F.outstanding)}</div></div><div class="card"><div class="small muted">${L('مبالغ مستردة للمنسحبين', 'Refunds')}</div><div class="kpi-big" style="color:var(--bad)">${rep(F.refunds)}</div></div></div>
+  <div class="grid g3 sec"><div class="card"><div class="small muted">${L('إجمالي المحصّل', 'Collected')}</div><div class="kpi-big">${rep(F.collected)}</div>${WL_usedNote()}</div><div class="card"><div class="small muted">${L('مبالغ لم تُحصّل بعد', 'Not yet collected')}</div><div class="kpi-big" style="color:var(--warn)">${rep(F.outstanding)}</div></div><div class="card"><div class="small muted">${L('مبالغ مستردة للمنسحبين', 'Refunds')}</div><div class="kpi-big" style="color:var(--bad)">${rep(F.refunds)}</div></div></div>
   <div class="grid g2 sec"><div class="card"><h3 style="margin-bottom:14px">${L('أسباب الانسحاب', 'Withdrawal reasons')}</h3>${D.withdrawals.length ? donut(Object.entries(reasons).map(([l, v], i) => ({ l, v, c: PAL[i % PAL.length] })), D.withdrawals.length, L('انسحاب', 'withdrawals')) : emptyBox(L('لا توجد انسحابات', 'No withdrawals'))}
       <div class="tbl-wrap" style="margin-top:14px"><table class="tbl"><thead><tr><th>${L('الطالب', 'Student')}</th><th>${L('المادة', 'Subject')}</th><th>${L('السبب', 'Reason')}</th><th>${L('التاريخ', 'Date')}</th></tr></thead><tbody>${D.withdrawals.map(w => { const e = D.enrollments.find(x => x.id === w.enrollmentId); return `<tr><td>${esc(stuById(w.studentId)?.name)}</td><td>${esc(subjName(subjById(e?.subjectId)))}</td><td>${esc(w.reason)}${w.note ? `<div class="tiny muted">${esc(w.note)}</div>` : ''}</td><td class="num small">${fmtDateShort(w.date)}</td></tr>`; }).join('')}</tbody></table></div></div>
     <div class="card"><h3 style="margin-bottom:4px">${L('الربح حسب المادة', 'Profit by subject')}</h3><div class="small muted" style="margin-bottom:14px">${L('إيراد الحصص المستهلكة − أجر المدرس', 'Revenue of consumed sessions − teacher pay')}</div>${hbars(subRows.map(r => ({ l: subjName(subjById(r.id)) + ' · ' + stageName(subjById(r.id).stage), v: Math.round(fromSAR(r.profit, D.settings.reportCur)) })), v => money(v, repC()))}</div></div>
@@ -116,7 +117,7 @@ function AD_profit() {
   const F = finance(); const months = [];
   for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); months.push({ y: d.getFullYear(), m: d.getMonth(), lbl: d.toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' }), rev: 0, cost: 0, exp: 0 }); }
   const mk = iso => { const d = new Date(iso); return months.find(x => x.y === d.getFullYear() && x.m === d.getMonth()); };
-  F.E.forEach(e => { const m = mk(e.created); if (m) m.rev += e.pSAR; });
+  F.E.forEach(e => { const m = mk(e.created); if (m) m.rev += e.cSAR; });
   D.sessions.filter(s => s.status === 'done').forEach(s => { const m = mk(s.start); if (m) m.cost += (tchById(s.teacherId)?.subjects.find(x => x.id === s.subjectId)?.rate || 0); });
   D.expenses.forEach(x => { const m = mk(x.at); if (m) m.exp += x.amount; });
   const max = Math.max(1, ...months.map(m => Math.max(m.rev, m.cost + m.exp)));
@@ -142,17 +143,17 @@ function AD_payments() {
   <div class="tabs">${f.map(([k, l]) => `<button class="${AD.payFilter === k ? 'on' : ''}" onclick="AD.payFilter='${k}';render()">${l} <span class="num">(${k === 'all' ? D.enrollments.length : D.enrollments.filter(e => e.status === k).length})</span></button>`).join('')}</div>
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${L('الطالب / ولي الأمر', 'Student / parent')}</th><th>${L('المادة', 'Subject')}</th><th>${L('الحصص', 'Sessions')}</th><th>${L('مدة الاشتراك', 'Period')}</th><th>${L('المبلغ', 'Amount')}</th><th>${L('المدفوع', 'Paid')}</th><th>${L('المتبقي', 'Due')}</th><th>${L('الطريقة', 'Method')}</th><th>${L('الحالة', 'Status')}</th><th>${L('إجراءات', 'Actions')}</th></tr></thead><tbody>
   ${list.map(e => { const s = stuById(e.studentId); const C = cOf(e.currency); const us = enrollUsage(e); const m = D.methods.find(x => x.id === e.method); const due = e.amount - e.paid;
-    return `<tr><td><b>${esc(s?.name)}</b><div class="tiny muted">${esc(s?.parent)} · ${countryBy(s?.country).flag}</div></td><td>${esc(subjName(subjById(e.subjectId)))}</td><td class="num">${us.used}/${e.sessions}</td><td class="num small">${e.from}<br>${e.to}</td><td>${money(e.amount, C)}</td><td>${money(e.paid, C)}</td><td>${due > 0 && e.status !== 'withdrawn' ? `<b class="neg">${money(due, C)}</b>` : '—'}</td><td class="small">${m ? L(m.ar, m.en) : '—'}${e.receipt ? `<div class="tiny">${fileLabel(e.receipt, 'receipts')}</div>` : ''}</td><td>${statusPill(e.status)}</td>
+    return `<tr><td><b>${esc(s?.name)}</b><div class="tiny muted">${esc(s?.parent)} · ${countryBy(s?.country).flag}</div></td><td>${esc(subjName(subjById(e.subjectId)))}</td><td class="num">${us.used}/${e.sessions}</td><td class="num small">${e.from}<br>${e.to}</td><td>${money(e.amount, C, { frac: 2 })}${WL_split(e, C)}</td><td>${money(e.paid, C, { frac: 2 })}</td><td>${due > 0 && e.status !== 'withdrawn' ? `<b class="neg">${money(due, C, { frac: 2 })}</b>` : '—'}</td><td class="small">${m ? L(m.ar, m.en) : WL_method(e.method)}${e.receipt ? `<div class="tiny">${fileLabel(e.receipt, 'receipts')}</div>` : ''}</td><td>${statusPill(e.status)}</td>
     <td><div class="acts">${e.status === 'pending' ? (can('fin.approve') ? `<button class="btn sm ok" onclick="AD_approve('${e.id}')">${icon('check')} ${L('اعتماد', 'Approve')}</button><button class="btn sm bad ghost" onclick="AD_reject('${e.id}')">${L('رفض', 'Reject')}</button>` : lockedBtn(L('اعتماد', 'Approve'))) : ''}
       ${e.status === 'partial' && can('fin.record') ? `<button class="btn sm" onclick="AD_recordPay('${e.id}')">${L('تسجيل دفعة', 'Record payment')}</button>` : ''}
       ${can('fin.record') && e.status !== 'withdrawn' ? `<button class="btn sm ghost" onclick="AD_editPeriod('${e.id}')">${icon('edit')}</button>` : ''}
       ${['paid', 'partial'].includes(e.status) && can('fin.withdraw') ? `<button class="btn sm bad ghost" onclick="AD_withdraw('${e.id}')">${L('انسحاب', 'Withdraw')}</button>` : ''}</div></td></tr>`; }).join('') || `<tr><td colspan="10">${emptyBox(L('لا توجد بيانات', 'No data'), 'wallet')}</td></tr>`}</tbody></table></div>`;
 }
 function AD_approve(id) { const e = D.enrollments.find(x => x.id === id); e.status = 'paid'; e.paid = e.amount; e.approvedBy = APP.adminRole; const s = stuById(e.studentId); D.emails.push({ id: uid('em'), to: s.email, type: 'payment', subject: 'تم تأكيد الدفع وتفعيل الباقة ✓', body: `تم تفعيل باقة ${e.sessions} حصة في مادة ${subjById(e.subjectId).ar}. تقدر تحجز دلوقتي.`, at: new Date().toISOString(), status: 'sent' }); commit(); toast(L('تم الاعتماد وإبلاغ ولي الأمر بالإيميل', 'Approved – parent notified by email'), 'ok'); render(); }
-function AD_reject(id) { confirmBox(L('رفض التحويل وحذف الطلب؟', 'Reject and remove this request?'), () => { D.enrollments = D.enrollments.filter(x => x.id !== id); commit(); render(); }); }
+function AD_reject(id) { const w = D.enrollments.find(x => x.id === id); confirmBox(L('رفض التحويل وحذف الطلب؟', 'Reject and remove this request?') + (w && +w.walletUsed > 0 ? ' ' + L('الرصيد اللي اتخصم من المحفظة هيرجع للطالب تلقائياً.', 'The wallet credit used will go back to the student automatically.') : ''), () => { D.enrollments = D.enrollments.filter(x => x.id !== id); commit(); render(); }); }
 function AD_recordPay(id) {
   const e = D.enrollments.find(x => x.id === id); const C = D.countries.find(c => c.cur === e.currency);
-  modal(L('تسجيل دفعة', 'Record payment'), `<p class="muted" style="margin-top:0">${L('المتبقي:', 'Remaining:')} <b>${money(e.amount - e.paid, C)}</b></p><div class="field"><label>${L('المبلغ', 'Amount')} (${e.currency})</label><input class="input" type="number" id="rp_a" value="${e.amount - e.paid}"></div>`,
+  modal(L('تسجيل دفعة', 'Record payment'), `<p class="muted" style="margin-top:0">${L('المتبقي:', 'Remaining:')} <b>${money(e.amount - e.paid, C, { frac: 2 })}</b></p><div class="field"><label>${L('المبلغ', 'Amount')} (${e.currency})</label><input class="input" type="number" id="rp_a" value="${e.amount - e.paid}"></div>`,
     `<button class="btn gold" onclick="const a=+val('rp_a');const e=D.enrollments.find(x=>x.id==='${id}');if(!(a>0))return;e.paid=Math.min(e.amount,e.paid+a);if(e.paid>=e.amount)e.status='paid';commit();closeModal();render();toast(L('تم التسجيل','Recorded'),'ok')">${L('حفظ', 'Save')}</button>`);
 }
 function AD_editPeriod(id) {
@@ -164,12 +165,13 @@ function AD_withdraw(id) {
   const e = D.enrollments.find(x => x.id === id);
   modal(L('تسجيل انسحاب', 'Record withdrawal'), `<p class="muted" style="margin-top:0">${esc(stuById(e.studentId)?.name)} · ${esc(subjName(subjById(e.subjectId)))}</p>
     <div class="field"><label class="req">${L('سبب الانسحاب', 'Reason')}</label><select class="input" id="wd_r">${D.withdrawReasons.map(r => `<option>${esc(r)}</option>`).join('')}</select></div>
-    <div class="field"><label>${L('تفاصيل', 'Details')}</label><textarea class="input" id="wd_n"></textarea></div><div class="field"><label>${L('مبلغ مسترد', 'Refund amount')} (${e.currency})</label><input class="input" type="number" id="wd_f" value="0"></div>`,
+    <div class="field"><label>${L('تفاصيل', 'Details')}</label><textarea class="input" id="wd_n"></textarea></div>${WL_refundFields(e)}`,
     `<button class="btn bad" onclick="AD_doWithdraw('${id}')">${L('تسجيل الانسحاب', 'Record withdrawal')}</button>`);
 }
 function AD_doWithdraw(id) {
-  const e = D.enrollments.find(x => x.id === id); e.status = 'withdrawn';
-  D.withdrawals.push({ id: uid('w'), studentId: e.studentId, enrollmentId: id, reason: val('wd_r'), note: val('wd_n'), refund: +val('wd_f') || 0, date: new Date().toISOString() });
+  const e = D.enrollments.find(x => x.id === id); const bad = WL_refundProblem(e, +val('wd_f') || 0, val('wd_to')); if (bad) return toast(bad, 'bad');
+  e.status = 'withdrawn';
+  D.withdrawals.push({ id: uid('w'), studentId: e.studentId, enrollmentId: id, reason: val('wd_r'), note: val('wd_n'), refund: +val('wd_f') || 0, date: new Date().toISOString(), ...(val('wd_to') === 'wallet' ? { refundTo: 'wallet' } : {}) });
   D.sessions.filter(s => s.enrollmentId === id && s.status === 'booked').forEach(s => { s.status = 'cancelled'; }); commit(); closeModal(); render(); toast(L('تم تسجيل الانسحاب وإلغاء الحصص القادمة', 'Withdrawal recorded – upcoming sessions cancelled'));
 }
 function AD_newEnroll() {
@@ -202,7 +204,7 @@ function AD_students() {
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${L('الطالب', 'Student')}</th><th>${L('ولي الأمر', 'Parent')}</th><th>${L('التواصل', 'Contact')}</th><th>${L('الصف', 'Grade')}</th><th>${L('التسجيل', 'Sign-up')}</th><th>${L('مفعّل', 'Active')}</th><th>${L('إجراءات', 'Actions')}</th></tr></thead><tbody>
   ${list.map(s => `<tr><td><b>${esc(s.name)}</b>${s.confirmed ? '' : ` <span class="pill warn">${L('لم يؤكد البريد', 'unconfirmed')}</span>`}</td><td>${esc(s.parent)}</td><td class="small" dir="ltr" style="text-align:start">${esc(s.email)}<br>${esc(s.phone)}</td><td>${gradeName(s.grade)}<div class="tiny muted">${countryBy(s.country).flag} ${L(countryBy(s.country).ar, countryBy(s.country).en)}</div></td><td>${bicon(s.provider === 'email' ? '' : s.provider, 14)} <span class="small">${s.provider}</span></td>
     <td><label class="sw"><input type="checkbox" ${s.active ? 'checked' : ''} ${can('stu.toggle') ? '' : 'disabled'} onchange="stuById('${s.id}').active=this.checked;save();toast(this.checked?L('تم التفعيل','Activated'):L('تم الإيقاف','Deactivated'))"><span></span></label></td>
-    <td><div class="acts">${can('stu.edit') ? `<button class="btn sm ghost" onclick="AD_studentForm('${s.id}')">${icon('edit')}</button>` : lockedBtn('')}${can('stu.delete') ? `<button class="btn sm bad ghost" onclick="confirmBox(L('حذف الطالب نهائياً؟','Delete student permanently?'),()=>{D.students=D.students.filter(x=>x.id!=='${s.id}');commit();render()},L('حذف','Delete'))">${icon('trash')}</button>` : lockedBtn('')}</div></td></tr>`).join('')}</tbody></table></div>`;
+    <td><div class="acts">${WL_on() && (can('fin.dash') || can('fin.wallet')) ? `<button class="btn sm ghost" title="${L('محفظة الطالب', 'Student wallet')}" onclick="WL_openStudent('${s.id}')">${icon('purse')}</button>` : ''}${can('stu.edit') ? `<button class="btn sm ghost" onclick="AD_studentForm('${s.id}')">${icon('edit')}</button>` : lockedBtn('')}${can('stu.delete') ? `<button class="btn sm bad ghost" onclick="confirmBox(L('حذف الطالب نهائياً؟','Delete student permanently?'),()=>{D.students=D.students.filter(x=>x.id!=='${s.id}');commit();render()},L('حذف','Delete'))">${icon('trash')}</button>` : lockedBtn('')}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function AD_studentForm(id) {
   const s = id ? stuById(id) : { name: '', parent: '', email: '', phone: '', country: 'SA', stage: 'pri', grade: 'G1' };

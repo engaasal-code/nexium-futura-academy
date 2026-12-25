@@ -145,7 +145,7 @@ const feedAgo = iso => Date.now() - new Date(iso).getTime() < MIN ? L('الآن'
 /* ---------- الضغط على تنبيه ---------- */
 function feedOpen(id) {
   const e = FEED.list.find(x => String(x.id) === String(id)); if (!e) return;
-  if (e.type === 'order') { AD.payFilter = 'pending'; return go('payments'); }
+  if (e.type === 'order') { AD.payFilter = (e.data || {}).status === 'paid' ? 'all' : 'pending'; return go('payments'); }
   if (e.type === 'booking') return go('schedule');
   if (e.type === 'rating') return go('ratings');
   if (e.student_id && stuById(e.student_id)) { if (can('stu.edit')) return AD_studentForm(e.student_id); AD.stuQ = stuById(e.student_id).name || ''; return go('students'); }

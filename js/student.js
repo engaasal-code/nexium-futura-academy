@@ -24,9 +24,10 @@ function studentShell(u) {
     { v: 'report', i: 'chart', t: L('تقرير الأداء والشهادات', 'Performance & certificates') },
     { v: 'chat', i: 'chat', t: L('الرسائل مع المدرسين', 'Messages with teachers'), b: unreadMsg || '' },
     { v: 'payments', i: 'wallet', t: L('مدفوعاتي', 'My transactions') },
+    ...(WL_on() ? [{ v: 'wallet', i: 'purse', t: L('المحفظة والفواتير', 'Wallet & invoices') }] : []),
     { v: 'settings', i: 'gear', t: L('الإعدادات', 'Settings') },
   ];
-  const views = { home: S_home, book: S_book, schedule: S_schedule, courses: S_courses, prices: S_prices, report: S_report, chat: S_chat, payments: S_payments, settings: S_settings, session: S_session, family: S_family, recordings: S_recordings };
+  const views = { home: S_home, book: S_book, schedule: S_schedule, courses: S_courses, prices: S_prices, report: S_report, chat: S_chat, payments: S_payments, settings: S_settings, session: S_session, family: S_family, recordings: S_recordings, wallet: (...a) => S_wallet(...a) };
   const body = (views[APP.view] || S_home)(u);
   const band = !u.confirmed ? `<div class="band">${icon('mail')} ${L('أكّد بريدك الإلكتروني', 'Confirm your email')} <b class="num">${esc(u.email)}</b> ${L('عشان توصلك لينكات الحصص', 'to receive session links')} <button class="btn sm" onclick="S_resendConfirm()">${L('إعادة الإرسال', 'Resend')}</button> <button class="btn sm ghost" style="background:#fff" onclick="S_confirmEmail()">${L('محاكاة: فتح رسالة التأكيد', 'Demo: open confirmation email')}</button></div>` : '';
   return `${band}${headerHTML(u)}<div class="cta-band" onclick="go('book')">${icon('calPlus')} ${L('احجز حصتك الجاية', 'Book your next session')} <b>←</b></div>
@@ -55,7 +56,7 @@ function S_home(u) {
   const enr = D.enrollments.filter(e => e.studentId === u.id && e.status !== 'withdrawn');
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return `<div class="page-h"><div><div class="crumbs">${L('الرئيسية', 'Home')}</div><h1>${L('أهلاً', 'Welcome')} ${esc(u.parent.split(' ')[0])} 👋</h1><p>${L('دي متابعة', 'Here is')} ${esc(u.name)} ${L('في كل المواد', 'across all subjects')}</p></div><button class="btn gold" onclick="go('book')">${icon('calPlus')} ${L('احجز حصة', 'Book a session')}</button></div>
-  <div class="grid g4">
+  ${WL_homeStrip(u)}<div class="grid g4">
     <div class="stat"><div class="ic ok">${icon('check')}</div><div><div class="v num">${c('done')}</div><div class="l">${L('حصص تمت', 'Done sessions')}</div></div></div>
     <div class="stat"><div class="ic navy">${icon('cal')}</div><div><div class="v num">${c('booked')}</div><div class="l">${L('حصص مجدولة', 'Scheduled')}</div></div></div>
     <div class="stat"><div class="ic bad">${icon('ban')}</div><div><div class="v num">${c('absent')}</div><div class="l">${L('غياب', 'Absent')}</div></div></div>
@@ -184,17 +185,20 @@ function S_checkout(sid, n) {
   if (!priceShown('students', subjById(sid))) return go('prices');
   const u = currentUser(); const sub = subjById(sid); const pk = PACKAGES.find(p => p.n === n); const C = displayCountry(u); const p = pkgPrice(sub, pk, C);
   const methods = D.methods.filter(m => m.on);
-  window.__ck = { sid, n, amount: p.total, cur: C.cur, method: methods[0]?.id, file: '' };
+  window.__ck = { sid, n, amount: p.total, cur: C.cur, method: methods[0]?.id, file: '', key: WL_key() };
+  WL_checkoutInit(u);   // الرصيد المتاح في المحفظة بيتستخدم تلقائياً
   feedLog('checkout', { studentId: u.id, subjectId: sid, sessions: n });   // تنبيه للإدارة: "فتح الاشتراك" (زي ضاف للسلة)
-  modal(L('إتمام الاشتراك', 'Checkout'), `<div class="kv" style="margin-bottom:14px"><dt>${L('المادة', 'Subject')}</dt><dd>${esc(subjName(sub))} · ${stageName(sub.stage)}</dd><dt>${L('الباقة', 'Package')}</dt><dd>${L(pk.ar, pk.en)}</dd><dt>${L('الإجمالي', 'Total')}</dt><dd style="color:var(--link);font-size:18px">${money(p.total, C)}</dd></div>
-    <h4 style="margin-bottom:8px">${L('طريقة الدفع', 'Payment method')}</h4>
+  modal(L('إتمام الاشتراك', 'Checkout'), `<div class="kv" style="margin-bottom:14px"><dt>${L('المادة', 'Subject')}</dt><dd>${esc(subjName(sub))} · ${stageName(sub.stage)}</dd><dt>${L('الباقة', 'Package')}</dt><dd>${L(pk.ar, pk.en)}</dd><dt>${L('الإجمالي', 'Total')}</dt><dd style="color:var(--link);font-size:18px">${money(p.total, C)}</dd></div>${WL_checkoutBox()}
+    <div id="ck_ext"><h4 style="margin-bottom:8px">${L('طريقة الدفع', 'Payment method')}</h4>
     <div class="grid" style="gap:8px">${methods.map((m, i) => `<label class="row" style="border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;align-items:flex-start"><input type="radio" name="pm" ${i === 0 ? 'checked' : ''} onchange="window.__ck.method='${m.id}'"><div style="flex:1"><div class="row between"><b>${L(m.ar, m.en)}</b>${m.logo ? payBadge(m, true) : ''}</div><div class="small muted">${esc(m.details)}</div></div></label>`).join('') || `<div class="notice warn">${L('لا توجد طرق دفع مفعّلة حالياً', 'No payment methods enabled')}</div>`}</div>
     <label class="upload" style="margin-top:14px">${icon('upload')}<div id="rcpt">${L('ارفع صورة إيصال التحويل', 'Upload the transfer receipt')}</div><input type="file" accept="image/*,.pdf" onchange="window.__ck.fileObj=this.files[0]||null;window.__ck.file=this.files[0]?.name||'';document.getElementById('rcpt').textContent=window.__ck.file"></label>
-    <div class="small muted" style="margin-top:10px">${L('الباقة بتتفعّل بعد ما الإدارة تراجع التحويل وتأكده.', 'The package activates after admin reviews and approves the transfer.')}</div>`,
-    `<button class="btn ghost" onclick="closeModal()">${L('إلغاء', 'Cancel')}</button><button class="btn gold" ${methods.length ? '' : 'disabled'} onclick="S_pay()">${L('إرسال طلب الدفع', 'Submit payment')}</button>`);
+    <div class="small muted" style="margin-top:10px">${L('الباقة بتتفعّل بعد ما الإدارة تراجع التحويل وتأكده.', 'The package activates after admin reviews and approves the transfer.')}</div></div>`,
+    `<button class="btn ghost" onclick="closeModal()">${L('إلغاء', 'Cancel')}</button><button class="btn gold" id="ck_go" data-nomethod="${methods.length ? '' : 1}" ${methods.length ? '' : 'disabled'} onclick="S_pay()">${L('إرسال طلب الدفع', 'Submit payment')}</button>`);
+  WL_checkoutPaint();
 }
 function S_pay() {
   const u = currentUser(); const c = window.__ck;
+  if (c.wallet > 0) return WL_payWallet(c);
   if (!c.file) return toast(L('ارفع صورة الإيصال الأول', 'Please upload the receipt'), 'bad');
   const today = new Date();
   D.enrollments.push({ id: uid('e'), studentId: u.id, subjectId: c.sid, sessions: c.n, amount: c.amount, currency: c.cur, method: c.method, paid: 0, status: 'pending', created: today.toISOString(), from: ymd(today), to: ymd(new Date(today.getTime() + PKG_DAYS() * DAY)), receipt: c.file });
@@ -329,7 +333,7 @@ function S_payments(u) {
   const cOf = cur => D.countries.find(c => c.cur === cur) || countryBy('SA');
   return `<div class="page-h"><div><div class="crumbs">${L('ولي الأمر › مدفوعاتي', 'Parent › Transactions')}</div><h1>${L('مدفوعاتي', 'My transactions')}</h1><p>${L('كل المدفوعات حسب المادة', 'All payments by subject')}</p></div></div>
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${L('التاريخ', 'Date')}</th><th>${L('المادة', 'Subject')}</th><th>${L('الباقة', 'Package')}</th><th>${L('الفترة', 'Period')}</th><th>${L('المبلغ', 'Amount')}</th><th>${L('المدفوع', 'Paid')}</th><th>${L('المتبقي', 'Due')}</th><th>${L('الطريقة', 'Method')}</th><th>${L('الحالة', 'Status')}</th></tr></thead><tbody>
-  ${enr.map(e => { const C = cOf(e.currency); const m = D.methods.find(x => x.id === e.method); return `<tr><td class="num">${fmtDateShort(e.created)}</td><td>${esc(subjName(subjById(e.subjectId)))}</td><td class="num">${e.sessions}</td><td class="num small">${e.from} → ${e.to}</td><td>${money(e.amount, C)}</td><td>${money(e.paid, C)}</td><td>${e.amount - e.paid > 0 && e.status !== 'withdrawn' ? `<b class="neg">${money(e.amount - e.paid, C)}</b>` : '—'}</td><td>${m ? L(m.ar, m.en) : '—'}</td><td>${statusPill(e.status)}</td></tr>`; }).join('') || `<tr><td colspan="9">${emptyBox(L('لا توجد مدفوعات', 'No transactions'), 'wallet')}</td></tr>`}</tbody></table></div>`;
+  ${enr.map(e => { const C = cOf(e.currency); const m = D.methods.find(x => x.id === e.method); return `<tr><td class="num">${fmtDateShort(e.created)}</td><td>${esc(subjName(subjById(e.subjectId)))}</td><td class="num">${e.sessions}</td><td class="num small">${e.from} → ${e.to}</td><td>${money(e.amount, C, { frac: 2 })}${WL_split(e, C)}</td><td>${money(e.paid, C, { frac: 2 })}</td><td>${e.amount - e.paid > 0 && e.status !== 'withdrawn' ? `<b class="neg">${money(e.amount - e.paid, C, { frac: 2 })}</b>` : '—'}</td><td>${m ? L(m.ar, m.en) : WL_method(e.method)}</td><td>${statusPill(e.status)}</td></tr>`; }).join('') || `<tr><td colspan="9">${emptyBox(L('لا توجد مدفوعات', 'No transactions'), 'wallet')}</td></tr>`}</tbody></table></div>`;
 }
 
 /* ---------- settings ---------- */

@@ -100,7 +100,8 @@ const PERM_GROUPS = [
   { ar: 'المالية', en: 'Finance', items: [
     ['fin.dash', 'عرض الداشبورد المالي', 'View financial dashboard'], ['fin.profit', 'عرض صافي الربح', 'View net profit'], ['fin.record', 'تسجيل دفعة', 'Record payment'],
     ['fin.approve', 'اعتماد التحويلات', 'Approve transfers'], ['fin.payout', 'صرف مستحقات المدرسين', 'Pay teachers'], ['fin.prices', 'تعديل الأسعار والعملات', 'Edit prices & currencies'],
-    ['fin.methods', 'التحكم في طرق الدفع', 'Manage payment methods'], ['fin.withdraw', 'تسجيل انسحاب طالب', 'Record withdrawal']] },
+    ['fin.methods', 'التحكم في طرق الدفع', 'Manage payment methods'], ['fin.withdraw', 'تسجيل انسحاب طالب', 'Record withdrawal'],
+    ['fin.wallet', 'إضافة وخصم رصيد من محافظ الطلاب', 'Add & deduct student wallet credit']] },
   { ar: 'المحتوى', en: 'Content', items: [
     ['cnt.subjects', 'إظهار / إخفاء المواد', 'Show / hide subjects'], ['cnt.summer', 'إدارة كورسات الصيف', 'Manage summer courses'],
     ['cnt.pages', 'إدارة الصفحات التعريفية ونشرها', 'Manage & publish site pages'], ['cnt.home', 'تعديل واجهة الموقع (الصور والنصوص)', 'Edit the homepage (images & text)'], ['cnt.social', 'تعديل روابط السوشيال وبيانات التواصل', 'Edit social links & contact info'], ['cnt.reviews', 'مراجعة ونشر آراء وأسئلة أولياء الأمور والرد عليها', 'Review, publish & reply to parent reviews and questions']] },
@@ -121,7 +122,7 @@ function defaultPerms() {
   const on = {
     teacher: ['stu.view', 'stu.add', 'ses.slots', 'ses.assign', 'ses.attend', 'ses.zoom', 'hw.assign', 'hw.grade', 'ev.enter', 'ev.cert', 'com.chat'],
     supervisor: ['stu.view', 'stu.add', 'stu.edit', 'tch.view', 'ses.slots', 'ses.assign', 'ses.attend', 'ses.zoom', 'ses.cancel', 'ses.viewall', 'hw.assign', 'hw.grade', 'hw.delete', 'ev.enter', 'ev.edit', 'ev.cert', 'com.chat', 'com.monitor', 'com.emails'],
-    principal: all.filter(p => !['sys.perms', 'sys.staff', 'fin.profit', 'fin.prices', 'fin.methods'].includes(p)),
+    principal: all.filter(p => !['sys.perms', 'sys.staff', 'fin.profit', 'fin.prices', 'fin.methods', 'fin.wallet'].includes(p)),
     ceo: all,
   };
   const P = {}; ROLES.forEach(r => { P[r.id] = {}; all.forEach(p => P[r.id][p] = on[r.id].includes(p)); }); return P;
@@ -169,6 +170,7 @@ function seed() {
       { id: 'vf', ar: 'فودافون كاش', en: 'Vodafone Cash', on: true, details: 'حوّل على الرقم 01001074715 ثم ارفع صورة الإيصال' },
       { id: 'insta', ar: 'إنستاباي', en: 'InstaPay', on: true, details: 'nexium@instapay' },
     ],
+    walletCfg: { welcomeOn: false, welcomeSAR: 0, welcomeEGP: 0 },
     social: { facebook: 'https://facebook.com/nexiumfutura', instagram: 'https://instagram.com/nexiumfutura', x: 'https://x.com/nexiumfutura', tiktok: 'https://tiktok.com/@nexiumfutura', youtube: 'https://youtube.com/@nexiumfutura', linkedin: 'https://linkedin.com/company/nexiumfutura', email: 'info@nexium.academy', phone: '01001074715', whatsapp: '01001074715' },
     footerAbout: { ar: 'NEXIUM FUTURA ACADEMY منصة تعليمية أونلاين لكل المراحل الدراسية من KG حتى الثانوية، بمدرسين متخصصين وحصص مباشرة ومتابعة كاملة لولي الأمر.', en: 'NEXIUM FUTURA ACADEMY is an online learning platform for every stage from KG to secondary, with specialist teachers, live sessions and full parent follow-up.' },
     pages: seedPages(), home: {},
@@ -348,10 +350,12 @@ function ppsFor(subject, country) {
   return { v: subject.pps.SAR * country.rate, custom: false };
 }
 function money(v, country, opts = {}) {
-  const dec = country.dec || 0; const n = (+v || 0).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const dec = country.dec || 0; const n = (+v || 0).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: Math.max(dec, opts.frac || 0) });
   return `<span class="num">${n}</span> ${LANG === 'ar' ? country.sym.ar : country.sym.en}`;
 }
 function pkgPrice(subject, pkg, country) { const p = ppsFor(subject, country); const total = p.v * pkg.n * pkg.disc; const dec = country.dec || 0; const f = Math.pow(10, dec); return { total: Math.round(total * f) / f, per: Math.round(total / pkg.n * f) / f, custom: p.custom }; }
+// اللي اتدفع فلوس فعلاً (من غير الجزء اللي اتغطى من رصيد المحفظة) – ده اللي بيتحسب في التحصيل والمبيعات
+const cashPaid = e => Math.max(0, (+e.paid || 0) - (+e.walletUsed || 0));
 // accounting: convert any currency amount to report currency
 function toSAR(amount, cur) { if (cur === 'SAR') return amount; const c = D.countries.find(x => x.cur === cur); return c ? amount / c.rate : amount; }
 function fromSAR(v, cur) { if (cur === 'SAR') return v; const c = D.countries.find(x => x.cur === cur); return c ? v * c.rate : v; }

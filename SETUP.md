@@ -1,5 +1,8 @@
 # دليل تشغيل NEXIUM FUTURA ACADEMY كنسخة حقيقية
 
+> **تحديث المحفظة والفواتير (25 ديسمبر 2026) – خطوة واحدة:**
+> Supabase ← **SQL Editor ← New query** ← الصق محتوى `supabase/NEXIUM_DB_UPDATE_v6_wallet.sql` كله ← **Run**. لازم يظهر `تم التحديث ✓ – NEXIUM v6 (المحفظة والفواتير)`. (لازم v2 لحد v4 يكونوا اتشغّلوا قبله.)
+
 > ## 🔔 تحديث v5 (5 ديسمبر 2026) – التنبيهات
 > Supabase ← **SQL Editor ← New query** ← الصق محتوى `supabase/NEXIUM_DB_UPDATE_v5_notifications.sql` كله ← **Run**. لازم يظهر `تم التحديث ✓ – NEXIUM v5 (التنبيهات)`.
 > وبس – الملف `js/feed.js` جديد ومتضاف في `index.html`.
