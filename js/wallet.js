@@ -37,7 +37,7 @@ function WL_list(s) {
   const main = ws.find(w => w.currency === cur) || { studentId: s.id, currency: cur, balance: 0, credited: 0, spent: 0, deducted: 0 };
   return [main, ...ws.filter(w => w.currency !== cur && (+w.credited > 0 || +w.balance > 0))];
 }
-const WL_method = m => m === 'wallet' ? L('المحفظة', 'Wallet') : m === 'cash' ? L('خارج المنصة', 'Outside the platform') : (x => x ? esc(L(x.ar, x.en)) : '—')(D.methods.find(x => x.id === m));
+const WL_method = m => m === 'wallet' ? L('المحفظة', 'Wallet') : m === 'cash' ? L('خارج المنصة', 'Outside the platform') : m === 'hand' ? L('نقدي', 'Cash') : (x => x ? esc(L(x.ar, x.en)) : '—')(D.methods.find(x => x.id === m));
 const WL_split = (e, C) => +e.walletUsed > 0 ? `<div class="tiny muted">${L('محفظة', 'Wallet')} ${money(e.walletUsed, C, { frac: 2 })}${r3(e.amount - e.walletUsed) > 0 ? ` · ${L('تحويل', 'Transfer')} ${money(e.amount - e.walletUsed, C, { frac: 2 })}` : ''}</div>` : '';
 const INV_due = i => i.closed || i.status === 'void' || i.status === 'refunded' ? 0 : Math.max(0, r3(i.amount - i.walletUsed - i.cashPaid));
 function WL_usedNote() {
@@ -49,7 +49,7 @@ function WL_usedNote() {
 const WL_MAP = {
   wallets: r => ({ studentId: r.student_id, studentName: r.student_name, currency: r.currency, balance: +r.balance, credited: +r.credited, spent: +r.spent, deducted: +r.deducted, at: r.updated_at }),
   wallet_transactions: r => ({ id: r.id, at: r.at, studentId: r.student_id, studentName: r.student_name, currency: r.currency, type: r.type, amount: +r.amount, category: r.category, note: r.note, after: +r.balance_after, enrollmentId: r.enrollment_id, sessionId: r.session_id }),
-  invoices: r => ({ id: r.id, number: r.number, enrollmentId: r.enrollment_id, studentId: r.student_id, studentName: r.student_name, parent: r.parent_name, ar: r.subject_ar, en: r.subject_en, stage: r.stage, sessions: r.sessions, currency: r.currency, amount: +r.amount, walletUsed: +r.wallet_used, cashPaid: +r.cash_paid, refunded: +r.refunded, closed: r.closed, method: r.method, status: r.status, at: r.created_at, paidAt: r.paid_at }),
+  invoices: r => ({ id: r.id, number: r.number, enrollmentId: r.enrollment_id, studentId: r.student_id, studentName: r.student_name, parent: r.parent_name, ar: r.subject_ar, en: r.subject_en, stage: r.stage, sessions: r.sessions, currency: r.currency, amount: +r.amount, walletUsed: +r.wallet_used, cashPaid: +r.cash_paid, refunded: +r.refunded, closed: r.closed, method: r.method, status: r.status, at: r.created_at, paidAt: r.paid_at, manual: !!r.manual, items: r.items || [], discount: +r.discount || 0, note: r.note || '' }),
   invoice_payments: r => ({ id: r.id, invoiceId: r.invoice_id, at: r.at, kind: r.kind, source: r.source, amount: +r.amount }),
   billing_audit: r => ({ ref: r.ref, name: r.actor_name, role: r.actor_role }),
 };
@@ -142,7 +142,7 @@ function WL_txTable(list, o = {}) {
 const WL_more = n => n > WL.max ? `<div style="text-align:center;margin-top:12px"><button class="btn ghost sm" onclick="WL.max+=100;render()">${L('عرض المزيد', 'Show more')} <span class="num">(${n - WL.max})</span></button></div>` : '';
 function INV_table(list, o = {}) {
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${L('رقم الفاتورة', 'Invoice no.')}</th><th>${L('التاريخ', 'Date')}</th>${o.stu ? `<th>${L('الطالب / ولي الأمر', 'Student / parent')}</th>` : ''}<th>${L('المادة', 'Subject')}</th><th>${L('الإجمالي', 'Total')}</th><th>${L('المحفظة', 'Wallet')}</th><th>${L('مدفوع', 'Paid')}</th><th>${L('المتبقي', 'Due')}</th><th>${L('الحالة', 'Status')}</th><th></th></tr></thead><tbody>
-  ${list.slice(0, WL.max).map(i => `<tr><td><button class="btn link num" onclick="INV_open('${i.id}')">${esc(i.number)}</button></td><td class="small wl-nw">${fmtDate(i.at)}</td>${o.stu ? `<td><b>${esc(i.studentName)}</b><div class="tiny muted">${esc(i.parent)}</div></td>` : ''}<td>${esc(L(i.ar, i.en))}<div class="tiny muted"><span class="num">${i.sessions}</span> ${L('حصة', 'sessions')}</div></td><td class="wl-nw">${wm(i.amount, i.currency)}</td><td class="wl-nw">${i.walletUsed > 0 ? wm(i.walletUsed, i.currency) : '—'}</td><td class="wl-nw">${i.cashPaid > 0 ? wm(i.cashPaid, i.currency) : '—'}</td><td class="wl-nw">${INV_due(i) > 0 ? `<b class="neg">${wm(INV_due(i), i.currency)}</b>` : '—'}</td><td>${WL_pill(INV_ST, i.status)}</td>
+  ${list.slice(0, WL.max).map(i => `<tr><td><button class="btn link num" onclick="INV_open('${i.id}')">${esc(i.number)}</button></td><td class="small wl-nw">${fmtDate(i.at)}</td>${o.stu ? `<td><b>${esc(i.studentName)}</b><div class="tiny muted">${esc(i.parent)}</div></td>` : ''}<td>${esc(L(i.ar, i.en))}<div class="tiny muted">${i.manual ? `${i.items.length > 1 ? `+ <span class="num">${i.items.length - 1}</span> ${L('بنود', 'more')} · ` : ''}${L('صادرة من الإدارة', 'Issued by admin')}` : `<span class="num">${i.sessions}</span> ${L('حصة', 'sessions')}`}</div></td><td class="wl-nw">${wm(i.amount, i.currency)}</td><td class="wl-nw">${i.walletUsed > 0 ? wm(i.walletUsed, i.currency) : '—'}</td><td class="wl-nw">${i.cashPaid > 0 ? wm(i.cashPaid, i.currency) : '—'}</td><td class="wl-nw">${INV_due(i) > 0 ? `<b class="neg">${wm(INV_due(i), i.currency)}</b>` : '—'}</td><td>${WL_pill(INV_ST, i.status)}</td>
     <td><div class="acts wl-acts"><button class="btn sm ghost" title="${L('عرض', 'View')}" aria-label="${L('عرض', 'View')}" onclick="INV_open('${i.id}')">${icon('eye')}</button><button class="btn sm ghost" title="${L('تحميل PDF', 'Download PDF')}" aria-label="${L('تحميل PDF', 'Download PDF')}" onclick="INV_pdf('${i.id}')">${icon('down')}</button><button class="btn sm ghost" title="${L('طباعة', 'Print')}" aria-label="${L('طباعة', 'Print')}" onclick="INV_print('${i.id}')">${icon('print')}</button></div></td></tr>`).join('') || `<tr><td colspan="10">${emptyBox(L('مفيش فواتير', 'No invoices'), 'file')}</td></tr>`}</tbody></table></div>${WL_more(list.length)}`;
 }
 function S_wallet(u) {
@@ -161,9 +161,9 @@ function AD_wallet() {
   if (!WL_on()) return head() + `<div class="notice warn">${icon('shield')} <div><b>${L('باقي خطوة واحدة.', 'One step left.')}</b> ${L('شغّل ملف', 'Run')} <b class="num">supabase/NEXIUM_DB_UPDATE_v6_wallet.sql</b> ${L('مرة واحدة في Supabase ← SQL Editor، وبعدين اعمل ريفريش للصفحة.', 'once in Supabase → SQL Editor, then refresh this page.')}</div></div>`;
   WL_demoSync(); const edit = can('fin.wallet');
   const s = WL.stu && WL.tab === 'balances' ? stuById(WL.stu) : null; if (s) return AD_walletStudent(s, edit);
-  const tabs = [['balances', L('محافظ الطلاب', 'Student wallets')], ['tx', L('سجل الحركات', 'Transactions')], ['invoices', L('الفواتير', 'Invoices')], ...(APP.adminRole === 'ceo' ? [['cfg', L('الرصيد الترحيبي', 'Welcome bonus')]] : [])];
-  const body = { balances: AD_walletBalances, tx: AD_walletTx, invoices: AD_walletInvoices, cfg: AD_walletCfg }[WL.tab] || AD_walletBalances;
-  return head(edit ? `<button class="btn gold" onclick="WL_adjust('','credit')">${icon('plus')} ${L('إضافة رصيد', 'Add credit')}</button>` : '') + WL_tabs(WL.tab, tabs, "WL.tab='$';WL.stu=null;WL.max=50;render()") + body(edit);
+  const tabs = [['balances', L('محافظ الطلاب', 'Student wallets')], ['tx', L('سجل الحركات', 'Transactions')], ['invoices', L('الفواتير', 'Invoices')], ...(APP.adminRole === 'ceo' ? [['academy', L('بيانات الأكاديمية', 'Academy details')], ['cfg', L('الرصيد الترحيبي', 'Welcome bonus')]] : [])];
+  const body = { balances: AD_walletBalances, tx: AD_walletTx, invoices: AD_walletInvoices, cfg: AD_walletCfg, academy: AD_walletAcademy }[WL.tab] || AD_walletBalances;
+  return head(WL.tab === 'invoices' ? (can('fin.record') ? `<button class="btn gold" onclick="II_open('')">${icon('plus')} ${L('إصدار فاتورة', 'Issue invoice')}</button>` : '') : edit && ['balances', 'tx'].includes(WL.tab) ? `<button class="btn gold" onclick="WL_adjust('','credit')">${icon('plus')} ${L('إضافة رصيد', 'Add credit')}</button>` : '') + WL_tabs(WL.tab, tabs, "WL.tab='$';WL.stu=null;WL.max=50;render()") + body(edit);
 }
 function AD_walletBalances(edit) {
   const sum = f => D.wallets.reduce((a, w) => a + toSAR(+w[f] || 0, w.currency), 0);
@@ -183,14 +183,14 @@ function AD_walletStudent(s, edit) {
   return `<div class="page-h"><div><div class="crumbs"><button class="btn link" onclick="WL.stu=null;render()">${L('المحفظة والفواتير', 'Wallets & invoices')}</button> › ${esc(s.name)}</div><h1>${L('محفظة', 'Wallet of')} ${esc(s.name)}</h1><p>${esc(s.parent)} · ${gradeName(s.grade)} · <span class="num">${esc(s.phone || '')}</span></p></div>
     ${edit ? `<div class="row"><button class="btn gold" onclick="WL_adjust('${s.id}','credit')">${icon('plus')} ${L('إضافة رصيد', 'Add credit')}</button><button class="btn bad ghost" ${WL_list(s).some(w => w.balance > 0) ? '' : 'disabled'} onclick="WL_adjust('${s.id}','debit')">${icon('minus')} ${L('خصم', 'Deduct')}</button></div>` : ''}</div>
   ${WL_cards(s)}<h3 class="wl-h">${L('سجل الحركات', 'Transaction history')}</h3>${WL_txTable(D.walletTx.filter(t => t.studentId === s.id), { admin: true })}
-  <h3 class="wl-h">${L('الفواتير', 'Invoices')}</h3>${INV_table(inv)}`;
+  <div class="row between wl-h"><h3>${L('الفواتير', 'Invoices')}</h3>${can('fin.record') ? `<button class="btn sm gold" onclick="II_open('${s.id}')">${icon('plus')} ${L('إصدار فاتورة', 'Issue invoice')}</button>` : ''}</div>${INV_table(inv)}`;
 }
 function AD_walletTx() {
   const list = D.walletTx.filter(t => (WL.cat === 'all' || t.category === WL.cat) && WL_hit(WL.q, t.studentName, t.note, (stuById(t.studentId) || {}).parent));
   return `<div class="row" style="margin-bottom:14px">${WL_search('wl_q', 'q', L('بحث باسم الطالب أو البيان…', 'Search student or description…'))}<select class="input" style="width:auto" aria-label="${L('النوع', 'Type')}" onchange="WL.cat=this.value;render()"><option value="all">${L('كل الأنواع', 'All types')}</option>${Object.entries(WL_CATS).map(([k, c]) => `<option value="${k}" ${WL.cat === k ? 'selected' : ''}>${L(c[0], c[1])}</option>`).join('')}</select></div>${WL_txTable(list, { stu: true, admin: true })}`;
 }
 function AD_walletInvoices() {
-  const hit = D.invoices.filter(i => { const s = stuById(i.studentId) || {}; return WL_hit(WL.iq, i.number, i.studentName, i.parent, s.email || '', s.phone || '', i.ar, i.en); });
+  const hit = D.invoices.filter(i => { const s = stuById(i.studentId) || {}; return WL_hit(WL.iq, i.number, i.studentName, i.parent, i.note, s.email || '', s.phone || '', i.ar, i.en); });
   const list = hit.filter(i => WL.st === 'all' || i.status === WL.st);
   return `<div class="row" style="margin-bottom:14px">${WL_search('wl_iq', 'iq', L('بحث برقم الفاتورة أو الطالب…', 'Search invoice no. or student…'))}</div>
   ${WL_tabs(WL.st, [['all', L('الكل', 'All')], ...Object.entries(INV_ST).map(([k, c]) => [k, L(c[0], c[1])])].map(([k, l]) => [k, `${l} <span class="num">(${k === 'all' ? hit.length : hit.filter(i => i.status === k).length})</span>`]), "WL.st='$';WL.max=50;render()")}${INV_table(list, { stu: true })}`;
@@ -200,6 +200,78 @@ function AD_walletCfg() {
   return `<div class="card" style="max-width:620px"><div class="row between"><div><h3>${L('رصيد ترحيبي للطلاب الجدد', 'Welcome bonus for new students')}</h3><div class="small muted">${L('بيتضاف تلقائياً مرة واحدة لكل حساب ولي أمر جديد بعد تأكيد البريد.', 'Added automatically, once per new parent account, after the email is confirmed.')}</div></div><label class="sw"><input type="checkbox" aria-label="${L('تفعيل', 'Enable')}" ${c.welcomeOn ? 'checked' : ''} onchange="D.walletCfg.welcomeOn=this.checked;save()"><span></span></label></div>
     <hr class="sep"><div class="form-grid">${num('welcomeSAR', L('المبلغ بالريال السعودي', 'Amount in SAR'))}${num('welcomeEGP', L('المبلغ بالجنيه المصري (لطلاب مصر)', 'Amount in EGP (students in Egypt)'))}</div>
     <div class="small muted">${L('باقي الدول بياخدوا مبلغ الريال محوّل لعملتهم بسعر الصرف اللي في "الأسعار والعملات". الحسابات الموجودة قبل التفعيل مش بتاخد الرصيد.', 'Other countries get the SAR amount converted at your exchange rates. Accounts created before you turn this on do not receive it.')}</div></div>`;
+}
+
+function AD_walletAcademy() {
+  const a = (D.walletCfg || {}).academy || {}; const f = (k, l, o = {}) => `<div class="field"><label for="ac_${k}">${l}</label><input class="input" id="ac_${k}" maxlength="${o.max || 120}" ${o.ltr ? 'dir="ltr"' : ''} value="${esc(a[k] ?? '')}" placeholder="${esc(o.ph || '')}" onchange="AD_acSet('${k}',this.value)"></div>`;
+  return `<div class="card" style="max-width:760px"><h3>${L('بيانات الأكاديمية على الفواتير', 'Academy details on invoices')}</h3><p class="small muted">${L('بتظهر على كل الفواتير، القديمة والجديدة. أي خانة فاضية مش بتظهر.', 'Shown on all invoices, old and new. Empty fields are left out.')}</p>
+    <div class="form-grid">${f('nameAr', L('اسم الأكاديمية بالعربي', 'Academy name (Arabic)'))}${f('nameEn', L('اسم الأكاديمية بالإنجليزي', 'Academy name (English)'), { ltr: 1, ph: 'NEXIUM FUTURA ACADEMY' })}${f('cr', L('رقم السجل التجاري', 'Commercial registration no.'), { ltr: 1, max: 40 })}${f('vat', L('الرقم الضريبي (لو موجود)', 'Tax number (if any)'), { ltr: 1, max: 40 })}${f('phone', L('الموبايل', 'Phone'), { ltr: 1, max: 40, ph: D.social.whatsapp })}${f('email', L('البريد', 'Email'), { ltr: 1, ph: D.social.email })}${f('web', L('الموقع الإلكتروني', 'Website'), { ltr: 1 })}${f('address', L('العنوان', 'Address'))}</div>
+    ${f('foot', L('جملة في آخر الفاتورة (اختياري)', 'Footer line (optional)'), { ph: L('مثال: شكراً لثقتكم في أكاديميتنا', 'e.g. Thank you for choosing us') })}
+    <button class="btn gold" onclick="SB_save()">${icon('check')} ${L('حفظ البيانات', 'Save details')}</button></div>`;
+}
+function AD_acSet(k, v) { D.walletCfg = D.walletCfg || {}; D.walletCfg.academy = { ...(D.walletCfg.academy || {}), [k]: v.trim() }; save(); }
+
+/* ---------- الإدارة: إصدار فاتورة ---------- */
+let II = {};
+const II_methods = () => D.methods.map(m => `<option value="${esc(m.id)}">${esc(L(m.ar, m.en))}</option>`).join('') + `<option value="hand">${L('نقدي', 'Cash')}</option>`;
+function II_open(sid) {
+  if (!can('fin.record')) return toast(L('مش مسموح بالصلاحيات الحالية', 'Not allowed with current permissions'), 'bad');
+  II = { key: WL_key(), sid: sid || '', items: [{ d: '', q: 1, p: '' }], busy: false }; const s = stuById(sid);
+  modal(L('إصدار فاتورة', 'Issue invoice'), `<div class="notice info" style="margin-bottom:14px">${icon('file')} <div>${L('الاشتراكات فواتيرها بتطلع لوحدها. استخدم ده لأي حاجة تانية زي كتب أو خدمة أو مبلغ اتدفع بره المنصة.', 'Packages get their invoice automatically. Use this for anything else, such as books, a service or a payment made outside the platform.')}</div></div>
+    ${s ? `<div class="wl-who"><span class="av">${esc(initials(s.name))}</span><div><b>${esc(s.name)}</b><div class="small muted">${esc(s.parent)}</div></div></div>` : `<div class="form-grid"><div class="field"><label for="ii_s">${L('الفاتورة لمين؟', 'Invoice to')}</label><select class="input" id="ii_s" onchange="II.sid=this.value;II_who()"><option value="">${L('عميل غير مسجّل (اكتب اسمه)', 'Someone not registered (type the name)')}</option>${D.students.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(x => `<option value="${x.id}">${esc(x.name)} – ${esc(x.parent)}</option>`).join('')}</select></div><div class="field" id="ii_nf"><label class="req" for="ii_n">${L('اسم العميل', 'Customer name')}</label><input class="input" id="ii_n" maxlength="120" oninput="II_paint()"></div></div>`}
+    <h4 style="margin-bottom:8px">${L('البنود', 'Items')}</h4><div id="ii_items"></div><button class="btn sm ghost" id="ii_add" onclick="II.items.push({d:'',q:1,p:''});II_items()">${icon('plus')} ${L('بند جديد', 'Add item')}</button>
+    <div class="form-grid" style="margin-top:14px"><div class="field"><label for="ii_c">${L('العملة', 'Currency')}</label><select class="input" id="ii_c" onchange="II_paint()">${[...new Set(D.countries.map(c => c.cur))].map(c => `<option>${esc(c)}</option>`).join('')}</select></div><div class="field"><label for="ii_d">${L('خصم (اختياري)', 'Discount (optional)')}</label><input class="input num" id="ii_d" type="number" min="0" step="any" oninput="II_paint()"></div>
+      <div class="field"><label for="ii_st">${L('حالة الدفع', 'Payment status')}</label><select class="input" id="ii_st" onchange="II_paint()"><option value="paid">${L('مدفوعة بالكامل', 'Fully paid')}</option><option value="partial">${L('مدفوع جزء منها', 'Partly paid')}</option><option value="unpaid">${L('لسه ما اتدفعتش', 'Not paid yet')}</option></select></div><div class="field" id="ii_mf"><label for="ii_m">${L('طريقة الدفع', 'Payment method')}</label><select class="input" id="ii_m">${II_methods()}</select></div>
+      <div class="field" id="ii_pf"><label class="req" for="ii_p">${L('المبلغ المدفوع', 'Amount paid')}</label><input class="input num" id="ii_p" type="number" min="0" step="any" oninput="II_paint()"></div></div>
+    <div class="field"><label for="ii_note">${L('ملاحظة على الفاتورة (اختياري)', 'Note on the invoice (optional)')}</label><textarea class="input" id="ii_note" maxlength="300" style="min-height:56px"></textarea></div><div class="ck-sum" id="ii_sum" aria-live="polite"></div>`,
+    `<button class="btn ghost" onclick="closeModal()">${L('إلغاء', 'Cancel')}</button><button class="btn gold" id="ii_go" onclick="II_save()">${L('إصدار الفاتورة', 'Issue invoice')}</button>`, { wide: true });
+  II_items(); II_who();
+}
+function II_who() { const s = stuById(II.sid); if ($('#ii_nf')) $('#ii_nf').style.display = s ? 'none' : ''; if (s) $('#ii_c').value = WL_stuCur(s); II_paint(); }
+function II_items() {
+  $('#ii_items').innerHTML = II.items.map((x, k) => `<div class="ii-row"><input class="input" maxlength="120" aria-label="${L('البيان', 'Item')}" placeholder="${L('البيان – مثال: كتاب الرياضيات', 'Item, e.g. Math book')}" value="${esc(x.d)}" oninput="II.items[${k}].d=this.value;II_paint()"><input class="input num" type="number" min="0" step="any" aria-label="${L('الكمية', 'Qty')}" title="${L('الكمية', 'Qty')}" value="${esc(x.q)}" oninput="II.items[${k}].q=this.value;II_paint()"><input class="input num" type="number" min="0" step="any" aria-label="${L('السعر', 'Price')}" placeholder="${L('السعر', 'Price')}" value="${esc(x.p)}" oninput="II.items[${k}].p=this.value;II_paint()"><button class="btn sm bad ghost" aria-label="${L('حذف', 'Remove')}" ${II.items.length > 1 ? '' : 'disabled'} onclick="II.items.splice(${k},1);II_items()">${icon('trash')}</button></div>`).join('');
+  $('#ii_add').disabled = II.items.length >= 10; II_paint();
+}
+function II_calc() {
+  const sub = r3(II.items.reduce((a, x) => a + r3((+x.q || 0) * (+x.p || 0)), 0)), disc = +val('ii_d') || 0, tot = r3(sub - disc), st = val('ii_st'); const paid = st === 'paid' ? tot : st === 'partial' ? +val('ii_p') || 0 : 0;
+  const ok = (II.sid || val('ii_n').length > 1) && II.items.every(x => x.d.trim().length > 1 && +x.q > 0 && x.p !== '' && +x.p >= 0) && disc >= 0 && tot > 0 && (st !== 'partial' || (paid > 0 && paid < tot));
+  return { sub, disc, tot, paid, ok };
+}
+function II_paint() {
+  if (!$('#ii_sum')) return; const c = II_calc(), cur = val('ii_c'), st = val('ii_st');
+  $('#ii_pf').style.display = st === 'partial' ? '' : 'none'; $('#ii_mf').style.display = st === 'unpaid' ? 'none' : '';
+  $('#ii_sum').innerHTML = `${c.disc > 0 ? `<div><span>${L('المجموع', 'Subtotal')}</span><b>${wm(c.sub, cur)}</b></div><div><span>${L('خصم', 'Discount')}</span><b>− ${wm(c.disc, cur)}</b></div>` : ''}<div class="tot"><span>${L('الإجمالي', 'Total')}</span><b>${wm(c.tot, cur)}</b></div><div><span>${L('المتبقي', 'Remaining')}</span><b>${wm(c.tot - c.paid, cur)}</b></div>`;
+  $('#ii_go').disabled = !c.ok || II.busy;
+}
+async function II_save() {
+  const c = II_calc(); if (!c.ok || II.busy) return; const items = II.items.map(x => ({ d: x.d.trim(), q: +x.q, p: +x.p })), cur = val('ii_c'), m = c.paid > 0 ? val('ii_m') : null, note = val('ii_note'), name = val('ii_n'); let id;
+  II.busy = true; II_paint();
+  try {
+    if (IS_LIVE) {
+      const { data, error } = await LIVE.sb.rpc('invoice_issue', { p_student: II.sid || null, p_name: name, p_items: items, p_currency: cur, p_discount: c.disc, p_paid: c.paid, p_method: m, p_note: note, p_key: II.key });
+      if (error) return toast(liveErr(error.message), 'bad'); id = data.id; await WL_load(D);
+    } else {
+      const s = stuById(II.sid) || {}, y = ymd(new Date()).slice(0, 4), at = new Date().toISOString(); id = uid('in');
+      D.invoices.unshift({ id, number: `INV-${y}-${String(D.invoices.filter(x => x.number.startsWith('INV-' + y)).length + 1).padStart(5, '0')}`, enrollmentId: null, studentId: II.sid || null, studentName: s.name || name, parent: s.parent || '', ar: items[0].d, en: items[0].d, sessions: 0, currency: cur, amount: c.tot, walletUsed: 0, cashPaid: c.paid, refunded: 0, discount: c.disc, items, note, manual: true, closed: false, method: m, status: c.paid >= c.tot ? 'paid' : c.paid > 0 ? 'partial' : 'unpaid', at });
+      if (c.paid > 0) D.invPayments.push({ id: uid('ip'), invoiceId: id, at, kind: 'payment', source: m, amount: c.paid }); persistRaw();
+    }
+    closeModal(); render(); toast(L('تم إصدار الفاتورة ✓', 'Invoice issued ✓'), 'ok'); INV_open(id);
+  } finally { II.busy = false; II_paint(); }
+}
+async function II_do(id, fn, args, demo) {
+  if (II.busy) return; II.busy = true;
+  try { if (IS_LIVE) { const { error } = await LIVE.sb.rpc(fn, args); await WL_load(D); if (error) return toast(liveErr(error.message), 'bad'); } else { demo(INV_by(id)); persistRaw(); } closeModal(); render(); toast(L('تم الحفظ ✓', 'Saved ✓'), 'ok'); INV_open(id); } finally { II.busy = false; }
+}
+function II_pay(id) {
+  const i = INV_by(id), due = INV_due(i);
+  modal(L('تسجيل دفعة', 'Record payment') + ` <span class="num">${esc(i.number)}</span>`, `<p class="muted" style="margin-top:0">${L('المتبقي:', 'Remaining:')} <b>${wm(due, i.currency)}</b></p><div class="form-grid"><div class="field"><label for="ip_a">${L('المبلغ', 'Amount')} (${esc(i.currency)})</label><input class="input num" type="number" min="0" step="any" id="ip_a" value="${due}"></div><div class="field"><label for="ip_m">${L('طريقة الدفع', 'Payment method')}</label><select class="input" id="ip_m">${II_methods()}</select></div></div>`, `<button class="btn gold" onclick="II_doPay('${id}')">${L('حفظ', 'Save')}</button>`);
+}
+function II_doPay(id) {
+  const i = INV_by(id), a = +val('ip_a'), m = val('ip_m'); if (!(a > 0) || a > INV_due(i)) return toast(L('المبلغ مش صحيح', 'Invalid amount'), 'bad');
+  return II_do(id, 'invoice_manual_pay', { p_id: id, p_amount: a, p_method: m, p_expect: i.cashPaid }, x => { x.cashPaid = r3(x.cashPaid + a); x.status = x.cashPaid >= x.amount ? 'paid' : 'partial'; D.invPayments.push({ id: uid('ip'), invoiceId: id, at: new Date().toISOString(), kind: 'payment', source: m, amount: a }); });
+}
+function II_void(id) {
+  confirmBox(L('إلغاء الفاتورة؟ رقمها هيفضل في السجل بحالة "ملغاة"، ومش هينفع ترجّعها.', 'Cancel this invoice? Its number stays on record as “Cancelled” and this cannot be undone.'), () => II_do(id, 'invoice_manual_void', { p_id: id }, x => { if (x.cashPaid > 0) D.invPayments.push({ id: uid('ip'), invoiceId: id, at: new Date().toISOString(), kind: 'adjust', source: x.method, amount: -x.cashPaid }); x.cashPaid = 0; x.status = 'void'; x.closed = true; }), L('إلغاء الفاتورة', 'Cancel invoice'));
 }
 
 /* ---------- الإدارة: إضافة / خصم ---------- */
@@ -271,26 +343,39 @@ function WL_refundProblem(e, amt, to) {
 /* ---------- الفاتورة: عرض / طباعة / PDF ---------- */
 const INV_by = id => D.invoices.find(i => i.id === id);
 const INV_dt = iso => new Date(iso).toLocaleDateString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+// بيانات الأكاديمية على الفاتورة (المحفظة والفواتير ← بيانات الأكاديمية)
+function INV_seller() {
+  const a = (D.walletCfg || {}).academy || {}; const v = (k, d) => String(a[k] ?? d ?? '').trim();
+  const name = (LANG === 'ar' ? v('nameAr') || v('nameEn') : v('nameEn') || v('nameAr')) || 'NEXIUM FUTURA ACADEMY';
+  return { name, foot: v('foot'), phone: v('phone') || D.social.whatsapp || '', email: v('email') || D.social.email || '',
+    lines: [v('address'), v('cr') && `${L('السجل التجاري:', 'CR no.:')} ${v('cr')}`, v('vat') && `${L('الرقم الضريبي:', 'Tax no.:')} ${v('vat')}`, v('web')].filter(Boolean) };
+}
 function INV_data(i) {
   const pays = D.invPayments.filter(p => p.invoiceId === i.id); const src = p => WL_txt(p.kind === 'refund' ? (p.source === 'wallet' ? L('استرداد للمحفظة', 'Refund to wallet') : L('استرداد لولي الأمر', 'Refund to parent')) : p.kind === 'adjust' ? L('تصحيح', 'Correction') : WL_method(p.source));
-  const rows = [[L('الإجمالي', 'Total'), wm(i.amount, i.currency), 'b']];
+  const rows = [];
+  if (i.discount > 0) rows.push([L('المجموع', 'Subtotal'), wm(r3(i.amount + i.discount), i.currency)], [L('خصم', 'Discount'), '− ' + wm(i.discount, i.currency)]);
+  rows.push([L('الإجمالي', 'Total'), wm(i.amount, i.currency), 'b']);
   if (i.walletUsed > 0) rows.push([L('من رصيد المحفظة', 'Wallet credit used'), wm(i.walletUsed, i.currency)]);
-  rows.push([L('المدفوع بطرق الدفع', 'Paid by other methods'), wm(i.cashPaid, i.currency)]);
+  rows.push([i.walletUsed > 0 ? L('المدفوع بطرق الدفع', 'Paid by other methods') : L('المدفوع', 'Paid'), wm(i.cashPaid, i.currency)]);
   if (i.refunded > 0) rows.push([L('المسترد', 'Refunded'), wm(i.refunded, i.currency)]);
   rows.push([L('المتبقي', 'Remaining'), wm(INV_due(i), i.currency), 'b']);
-  return { rows, pays: pays.map(p => [INV_dt(p.at), src(p), (p.kind === 'refund' ? '− ' : '') + wm(p.amount, i.currency)]), item: `${L(i.ar, i.en)}${i.stage ? ' – ' + stageName(i.stage) : ''}`, st: L(...INV_ST[i.status]), contact: [D.social.email, D.social.whatsapp].filter(Boolean) };
+  const n = v => (+v).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-US');
+  const items = i.manual ? i.items.map(x => [x.d, n(x.q), wm(x.p, i.currency), wm(r3(x.q * x.p), i.currency)]) : [[`${L(i.ar, i.en)}${i.stage ? ' – ' + stageName(i.stage) : ''} (${L('حصص', 'sessions')})`, n(i.sessions), wm(i.amount / (i.sessions || 1), i.currency), wm(i.amount, i.currency)]];
+  return { rows, items, S: INV_seller(), to: [i.parent || i.studentName, i.parent ? L('الطالب: ', 'Student: ') + i.studentName : ''].filter(Boolean), st: L(...INV_ST[i.status]),
+    pays: pays.map(p => [INV_dt(p.at), src(p), (p.kind === 'refund' || p.amount < 0 ? '− ' : '') + wm(Math.abs(p.amount), i.currency)]) };
 }
 function INV_html(i) {
-  const d = INV_data(i);
-  return `<div class="inv"><div class="inv-h"><div><img src="${LOGO_LIGHT}" alt="NEXIUM FUTURA ACADEMY"><div class="small muted num">${d.contact.map(esc).join('<br>')}</div></div><div class="inv-n"><h2>${L('فاتورة', 'Invoice')}</h2><b class="num">${esc(i.number)}</b><div class="small">${INV_dt(i.at)}</div>${WL_pill(INV_ST, i.status)}</div></div>
-    <div class="inv-to"><div><span>${L('ولي الأمر', 'Parent')}</span><b>${esc(i.parent)}</b></div><div><span>${L('الطالب', 'Student')}</span><b>${esc(i.studentName)}</b></div></div>
-    <table class="inv-t"><thead><tr><th>${L('البيان', 'Item')}</th><th>${L('الحصص', 'Sessions')}</th><th>${L('المبلغ', 'Amount')}</th></tr></thead><tbody><tr><td>${esc(d.item)}</td><td><span class="num">${i.sessions}</span></td><td>${wm(i.amount, i.currency)}</td></tr></tbody></table>
+  const d = INV_data(i), S = d.S;
+  return `<div class="inv"><div class="inv-h"><img src="${LOGO_LIGHT}" alt=""><div class="inv-n"><h2>${L('فاتورة', 'Invoice')}</h2><b class="num">${esc(i.number)}</b><div class="small">${INV_dt(i.at)}</div>${WL_pill(INV_ST, i.status)}</div></div>
+    <div class="inv-to"><div><span>${L('صادرة من', 'From')}</span><b>${esc(S.name)}</b>${S.lines.map(l => `<div class="small">${esc(l)}</div>`).join('')}<div class="small"><span class="num inv-in">${esc(S.phone)}</span></div><div class="small"><span class="num inv-in">${esc(S.email)}</span></div></div><div><span>${L('إلى', 'To')}</span><b>${esc(d.to[0])}</b>${d.to[1] ? `<div class="small">${esc(d.to[1])}</div>` : ''}</div></div>
+    <table class="inv-t"><thead><tr><th>${L('البيان', 'Item')}</th><th>${L('الكمية', 'Qty')}</th><th>${L('السعر', 'Price')}</th><th>${L('المبلغ', 'Amount')}</th></tr></thead><tbody>${d.items.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join('')}</tbody></table>
     <div class="inv-s">${d.rows.map(([l, v, b]) => `<div class="${b || ''}"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    ${d.pays.length ? `<h4>${L('حركات الدفع', 'Payments')}</h4><table class="inv-t"><tbody>${d.pays.map(p => `<tr><td>${p[0]}</td><td>${esc(p[1])}</td><td>${p[2]}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+    ${d.pays.length ? `<h4>${L('حركات الدفع', 'Payments')}</h4><table class="inv-t"><tbody>${d.pays.map(p => `<tr><td>${p[0]}</td><td>${esc(p[1])}</td><td>${p[2]}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${i.note ? `<h4>${L('ملاحظات', 'Notes')}</h4><div class="small">${esc(i.note)}</div>` : ''}${S.foot ? `<div class="inv-f small">${esc(S.foot)}</div>` : ''}</div>`;
 }
 function INV_open(id) {
   const i = INV_by(id); if (!i) return;
-  modal(L('فاتورة', 'Invoice') + ` <span class="num">${esc(i.number)}</span>`, INV_html(i), `<button class="btn ghost" onclick="INV_print('${id}')">${icon('print')} ${L('طباعة', 'Print')}</button><button class="btn gold" onclick="INV_pdf('${id}')">${icon('down')} ${L('تحميل PDF', 'Download PDF')}</button>`, { wide: true });
+  modal(L('فاتورة', 'Invoice') + ` <span class="num">${esc(i.number)}</span>`, INV_html(i), `${APP.portal === 'admin' && i.manual && can('fin.record') && i.status !== 'void' ? `<button class="btn bad ghost" onclick="II_void('${id}')">${L('إلغاء الفاتورة', 'Cancel invoice')}</button>${INV_due(i) > 0 ? `<button class="btn ok" onclick="II_pay('${id}')">${L('تسجيل دفعة', 'Record payment')}</button>` : ''}` : ''}<button class="btn ghost" onclick="INV_print('${id}')">${icon('print')} ${L('طباعة', 'Print')}</button><button class="btn gold" onclick="INV_pdf('${id}')">${icon('down')} ${L('تحميل PDF', 'Download PDF')}</button>`, { wide: true });
 }
 async function INV_print(id) {
   const i = INV_by(id); if (!i) return; document.getElementById('printbox')?.remove();
@@ -308,12 +393,16 @@ async function INV_canvas(i) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#0B2463'; x.fillRect(0, 0, W, 16); x.fillStyle = '#D4A12A'; x.fillRect(0, 16, W, 5);
   try { const im = new Image(); im.src = LOGO_LIGHT; await im.decode(); const h = 190, w = im.width / im.height * h; x.drawImage(im, rtl ? S - w : S, 60, w, h); } catch (e) { T('NEXIUM FUTURA ACADEMY', S, 150, 34, 700, '#0B2463'); }
   T(L('فاتورة', 'Invoice'), E, 120, 52, 700, '#06173F', 'end'); T(i.number, E, 170, 30, 600, '#0B2463', 'end'); T(INV_dt(i.at), E, 212, 24, 400, '#66708A', 'end'); T(d.st, E, 254, 26, 700, { paid: '#1F9D6B', partial: '#B36F08', refunded: '#D64545', unpaid: '#2F6FDB', void: '#66708A' }[i.status], 'end');
-  let y = 300; line(y); y += 50; T(L('ولي الأمر', 'Parent'), S, y, 22, 400, '#66708A'); T(L('الطالب', 'Student'), W / 2, y, 22, 400, '#66708A'); y += 40; T(i.parent || '—', S, y, 30, 600, '#14213D', 'start', 480); T(i.studentName, W / 2, y, 30, 600, '#14213D', 'start', 480);
-  y += 60; box(y, 62, '#0B2463'); const P = S + dir * 24, Q = E - dir * 24, mid = W / 2 - dir * 0 + dir * 120; T(L('البيان', 'Item'), P, y + 41, 24, 600, '#fff'); T(L('الحصص', 'Sessions'), mid, y + 41, 24, 600, '#fff', 'center'); T(L('المبلغ', 'Amount'), Q, y + 41, 24, 600, '#fff', 'end');
-  y += 62; T(d.item, P, y + 52, 27, 400, '#14213D', 'start', 540); T((+i.sessions).toLocaleString(rtl ? 'ar-EG' : 'en-US'), mid, y + 52, 27, 400, '#14213D', 'center'); T(wm(i.amount, i.currency), Q, y + 52, 27, 600, '#14213D', 'end'); y += 84; line(y); y += 30;
-  d.rows.forEach(([l, v, b]) => { if (b) { x.fillStyle = '#F4F6FB'; x.fillRect(rtl ? M : W / 2, y, W / 2 - M, 56); } T(l, W / 2 + dir * 20, y + 38, 25, b ? 700 : 400); T(v, Q, y + 38, 26, b ? 700 : 600, '#14213D', 'end'); y += 58; });
-  if (d.pays.length) { y += 44; T(L('حركات الدفع', 'Payments'), S, y, 28, 700, '#06173F'); y += 22; line(y); d.pays.slice(-10).forEach(p => { T(p[0], P, y + 42, 24, 400, '#66708A'); T(p[1], mid, y + 42, 24, 400, '#14213D', 'center'); T(p[2], Q, y + 42, 24, 600, '#14213D', 'end'); y += 62; line(y); }); }
-  line(H - 110); T('NEXIUM FUTURA ACADEMY · ' + d.contact.join(' · '), W / 2, H - 66, 22, 400, '#66708A', 'center'); return cv;
+  let y = 285; line(y); y += 42; const C2 = W / 2 + dir * 60; T(L('صادرة من', 'From'), S, y, 21, 400, '#66708A'); T(L('إلى', 'To'), C2, y, 21, 400, '#66708A'); y += 38;
+  T(d.S.name, S, y, 28, 700, '#14213D', 'start', 560); T(d.to[0] || '—', C2, y, 28, 700, '#14213D', 'start', 460); if (d.to[1]) T(d.to[1], C2, y + 36, 23, 400, '#14213D', 'start', 460);
+  [...d.S.lines, d.S.phone, d.S.email].filter(Boolean).forEach(l => { y += 34; T(l, S, y, 22, 400, '#4A5570', 'start', 560); });
+  y += 38; box(y, 56, '#0B2463'); const P = S + dir * 24, Q = E - dir * 24, c1 = W / 2 + dir * 110, c2 = W / 2 + dir * 290; T(L('البيان', 'Item'), P, y + 37, 23, 600, '#fff'); T(L('الكمية', 'Qty'), c1, y + 37, 23, 600, '#fff', 'center'); T(L('السعر', 'Price'), c2, y + 37, 23, 600, '#fff', 'center'); T(L('المبلغ', 'Amount'), Q, y + 37, 23, 600, '#fff', 'end'); y += 56;
+  d.items.forEach(m => { T(m[0], P, y + 36, 24, 400, '#14213D', 'start', 560); T(m[1], c1, y + 36, 24, 400, '#14213D', 'center'); T(m[2], c2, y + 36, 24, 400, '#14213D', 'center'); T(m[3], Q, y + 36, 24, 600, '#14213D', 'end'); y += 54; line(y); }); y += 22;
+  d.rows.forEach(([l, v, b]) => { if (b) { x.fillStyle = '#F4F6FB'; x.fillRect(rtl ? M : W / 2, y, W / 2 - M, 50); } T(l, W / 2 + dir * 20, y + 34, 24, b ? 700 : 400); T(v, Q, y + 34, 25, b ? 700 : 600, '#14213D', 'end'); y += 52; });
+  const end = H - 120 - (i.note ? 100 : 0) - (d.S.foot ? 44 : 0); const fit = Math.floor((end - y - 70) / 50);
+  if (d.pays.length && fit > 0) { y += 42; T(L('حركات الدفع', 'Payments'), S, y, 26, 700, '#06173F'); y += 18; line(y); d.pays.slice(-fit).forEach(p => { T(p[0], P, y + 34, 22, 400, '#66708A'); T(p[1], W / 2, y + 34, 22, 400, '#14213D', 'center'); T(p[2], Q, y + 34, 22, 600, '#14213D', 'end'); y += 50; line(y); }); }
+  if (i.note) { y += 44; T(L('ملاحظات', 'Notes'), S, y, 24, 700, '#06173F'); x.font = `400 22px ${F}`; let ln = '', k = 0; (i.note.replace(/\s+/g, ' ') + ' ').split(' ').forEach((w, j, all) => { if (j === all.length - 1 || x.measureText(ln + w).width > W - 2 * M) { if (ln && k < 3) { y += 32; T(ln, S, y, 22, 400, '#4A5570', 'start', W - 2 * M); k++; } ln = ''; x.font = `400 22px ${F}`; } ln += w + ' '; }); }
+  if (d.S.foot) T(d.S.foot, W / 2, H - 128, 22, 400, '#4A5570', 'center', W - 2 * M); line(H - 105); T([d.S.name, d.S.email, d.S.phone].filter(Boolean).join(' · '), W / 2, H - 62, 21, 400, '#66708A', 'center', W - 2 * M); return cv;
 }
 function INV_pdfBytes(jpg, w, h) {
   const enc = new TextEncoder(); const parts = [], off = []; let n = 0; const add = b => { b = typeof b === 'string' ? enc.encode(b) : b; parts.push(b); n += b.length; };
@@ -360,6 +449,6 @@ function WL_demoSync() {
     D.withdrawals.filter(x => x.enrollmentId === e.id && x.refund > 0 && !x._inv).forEach(x => { x._inv = true; const a = Math.min(x.refund, w + c - i.refunded); if (a <= 0) return; if (x.refundTo === 'wallet') WL_demoPost(e.studentId, e.currency, 'credit', a, 'refund', 'استرداد من اشتراك', { enrollmentId: e.id }); pay(i, 'refund', x.refundTo || 'cash', a, x.date); i.refunded = r3(i.refunded + a); });
     i.status = i.refunded > 0 ? 'refunded' : w + c >= e.amount ? 'paid' : w + c > 0 ? 'partial' : 'unpaid';
   });
-  D.invoices.filter(i => i.status !== 'void' && !D.enrollments.some(e => e.id === i.enrollmentId)).forEach(i => { if (i.walletUsed > 0) { WL_demoPost(i.studentId, i.currency, 'credit', i.walletUsed, 'reversal', 'رجوع الرصيد – طلب الاشتراك ما اتقبلش', { enrollmentId: i.enrollmentId }); pay(i, 'refund', 'wallet', i.walletUsed, new Date().toISOString()); i.refunded = i.walletUsed; } i.status = 'void'; i.closed = true; ch = true; });
+  D.invoices.filter(i => !i.manual && i.status !== 'void' && !D.enrollments.some(e => e.id === i.enrollmentId)).forEach(i => { if (i.walletUsed > 0) { WL_demoPost(i.studentId, i.currency, 'credit', i.walletUsed, 'reversal', 'رجوع الرصيد – طلب الاشتراك ما اتقبلش', { enrollmentId: i.enrollmentId }); pay(i, 'refund', 'wallet', i.walletUsed, new Date().toISOString()); i.refunded = i.walletUsed; } i.status = 'void'; i.closed = true; ch = true; });
   D.invoices.sort((a, b) => b.at.localeCompare(a.at)); if (ch) persistRaw();
 }
